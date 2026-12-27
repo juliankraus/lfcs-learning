@@ -1,27 +1,27 @@
-# Spickzettel
+# Cheat Sheet
 
-Die wichtigsten Kommandos je Domäne. Details stehen in der [Zusammenfassung](README.md#inhalt).
+The most important commands per domain. Details are in the [summary](README.md#contents).
 
-## Immer
+## Always
 
 ```bash
-hostname; sudo -i                    # richtiger Host? root?
-man -k begriff; kommando --help
-systemctl --failed; journalctl -xeu dienst
-findmnt --verify; sshd -t; nginx -t; visudo -c   # prüfen, bevor es weh tut
+hostname; sudo -i                    # right host? root?
+man -k keyword; command --help
+systemctl --failed; journalctl -xeu service
+findmnt --verify; sshd -t; nginx -t; visudo -c   # check before it hurts
 ```
 
 ## Operations Deployment
 
 ```bash
-sysctl -w k=v; sysctl --system                   # dauerhaft: /etc/sysctl.d/*.conf
+sysctl -w k=v; sysctl --system                   # persistent: /etc/sysctl.d/*.conf
 ps aux --sort=-%cpu | head; kill, renice -n 5 -p PID
 crontab -u user -e; systemctl list-timers; at now + 5 min
-apt install | dnf install; dpkg -S | rpm -qf datei; dpkg -L | rpm -ql paket
+apt install | dnf install; dpkg -S | rpm -qf file; dpkg -L | rpm -ql package
 virsh list --all; virsh autostart vm; virsh setmem vm 1G --config
 docker run -d --name n -p 8080:80 -v /h:/c:ro --restart unless-stopped image
-semanage fcontext -a -t typ '/pfad(/.*)?' && restorecon -Rv /pfad
-semanage port -a -t typ -p tcp 8888; setsebool -P boolean on
+semanage fcontext -a -t type '/path(/.*)?' && restorecon -Rv /path
+semanage port -a -t type -p tcp 8888; setsebool -P boolean on
 ```
 
 ## Networking
@@ -43,10 +43,10 @@ tcpdump -ni any port 80; nc -zv host port
 ```bash
 lsblk -f; blkid; df -hT; findmnt
 pvcreate D; vgcreate VG D; lvcreate -n LV -L 1G VG
-lvextend -r -L +1G /dev/VG/LV                    # -r nimmt das Dateisystem mit
-mkfs.ext4 | mkfs.xfs; e2fsck -f | xfs_repair     # ausgehängt!
+lvextend -r -L +1G /dev/VG/LV                    # -r takes the filesystem along
+mkfs.ext4 | mkfs.xfs; e2fsck -f | xfs_repair     # unmounted!
 mkswap D; swapon -a; swapon --show
-exportfs -rav; mount -t nfs h:/pfad /mnt
+exportfs -rav; mount -t nfs h:/path /mnt
 /etc/auto.master.d/x.autofs + Map; systemctl restart autofs
 iostat -xz 1; iotop -o
 ```
@@ -55,8 +55,8 @@ iostat -xz 1; iotop -o
 
 ```bash
 find P -type f -size +10M -mtime -7 -exec CMD {} +
-grep -rEn muster P; sed -i.bak 's/a/b/g' F; awk -F: '{print $1}' F
-tar -czf a.tgz -C / etc; tar -xf a.tgz -C /ziel
+grep -rEn pattern P; sed -i.bak 's/a/b/g' F; awk -F: '{print $1}' F
+tar -czf a.tgz -C / etc; tar -xf a.tgz -C /target
 git switch -c B; git merge B; git revert C
 systemctl daemon-reload; systemctl enable --now D; systemctl edit D
 du -xh --max-depth=1 / | sort -h; df -i; lsof +L1
@@ -75,12 +75,12 @@ setfacl -m u:u:rX P; setfacl -d -m u:u:rX P; getfacl P
 /etc/sssd/sssd.conf (600); sssctl config-check; getent passwd u
 ```
 
-## Häufige Punktverluste
+## Common ways to lose points
 
-1. Auf dem falschen Host gearbeitet
-2. `enable` vergessen, nach dem Neustart ist alles weg
-3. `usermod -G` ohne `-a`
-4. fstab nicht mit `mount -a` und `findmnt --verify` getestet
-5. `firewall-cmd --permanent` ohne `--reload`
-6. SELinux-Label mit `chcon` statt `semanage fcontext` gesetzt
-7. `daemon-reload` nach geänderter Unit vergessen
+1. Working on the wrong host
+2. Forgetting `enable`, so everything is gone after a reboot
+3. `usermod -G` without `-a`
+4. Not testing fstab with `mount -a` and `findmnt --verify`
+5. `firewall-cmd --permanent` without `--reload`
+6. Setting the SELinux label with `chcon` instead of `semanage fcontext`
+7. Forgetting `daemon-reload` after changing a unit

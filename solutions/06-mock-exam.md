@@ -1,30 +1,30 @@
-# Lösungen zur Probeprüfung
+# Mock Exam Solutions
 
-[Aufgaben](../uebungen/06-probepruefung.md)
+[Tasks](../exercises/06-mock-exam.md)
 
-Nach dem Neustart auswerten. Punkte gibt es nur, wenn die Prüfung in der jeweiligen Lösung stimmt.
+Evaluate after the reboot. You only get points if the check in the respective solution succeeds.
 
-## Aufgabe 1
-
-```bash
-find /opt/daten -type f -size +2M > /root/a1.txt
-grep ERROR /opt/daten/app.log > /root/a1-fehler.txt
-```
-
-**Prüfen:** `a1.txt` enthält `f3.bin`, `f4.bin` und `f5.bin`, `a1-fehler.txt` zwei Zeilen. `f2.bin` ist genau 2 MiB groß und zählt nicht.
-
-## Aufgabe 2
-
-`systemctl status pruefung` zeigt `203/EXEC`. Ursache ist die falsche Shebang-Zeile `#!/bin/bsh`.
+## Task 1
 
 ```bash
-sed -i '1s|.*|#!/bin/bash|' /usr/local/bin/pruefung.sh
-systemctl enable --now pruefung
+find /opt/data -type f -size +2M > /root/a1.txt
+grep ERROR /opt/data/app.log > /root/a1-errors.txt
 ```
 
-**Prüfen:** `systemctl is-active pruefung; systemctl is-enabled pruefung`
+**Check:** `a1.txt` contains `f3.bin`, `f4.bin` and `f5.bin`, `a1-errors.txt` has two lines. `f2.bin` is exactly 2 MiB and does not count.
 
-## Aufgabe 3
+## Task 2
+
+`systemctl status examsvc` shows `203/EXEC`. The cause is the wrong shebang line `#!/bin/bsh`.
+
+```bash
+sed -i '1s|.*|#!/bin/bash|' /usr/local/bin/examsvc.sh
+systemctl enable --now examsvc
+```
+
+**Check:** `systemctl is-active examsvc; systemctl is-enabled examsvc`
+
+## Task 3
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
@@ -33,9 +33,9 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
 chmod 600 /etc/ssl/private/exam.key
 ```
 
-**Prüfen:** `openssl x509 -in /etc/ssl/certs/exam.crt -noout -subject -dates -ext subjectAltName`
+**Check:** `openssl x509 -in /etc/ssl/certs/exam.crt -noout -subject -dates -ext subjectAltName`
 
-## Aufgabe 4
+## Task 4
 
 ```bash
 git config --global user.name Lab; git config --global user.email lab@example.com
@@ -47,18 +47,18 @@ git switch main
 git merge dev
 ```
 
-**Prüfen:** `git branch --show-current` meldet `main`, `git ls-files` zeigt beide Dateien.
+**Check:** `git branch --show-current` reports `main`, `git ls-files` shows both files.
 
-## Aufgabe 5
+## Task 5
 
 ```bash
 printf 'net.ipv4.ip_forward = 1\nvm.swappiness = 15\n' > /etc/sysctl.d/99-exam.conf
 sysctl --system
 ```
 
-**Prüfen:** `sysctl net.ipv4.ip_forward vm.swappiness`
+**Check:** `sysctl net.ipv4.ip_forward vm.swappiness`
 
-## Aufgabe 6
+## Task 6
 
 `crontab -u tom -e`:
 
@@ -66,9 +66,9 @@ sysctl --system
 45 23 * * * /usr/bin/date >> /home/tom/date.log
 ```
 
-**Prüfen:** `crontab -u tom -l`
+**Check:** `crontab -u tom -l`
 
-## Aufgabe 7
+## Task 7
 
 ```bash
 docker volume create redisdata
@@ -77,9 +77,9 @@ docker run -d --name cache -p 127.0.0.1:6379:6379 \
 systemctl enable docker
 ```
 
-**Prüfen:** `docker exec cache redis-cli ping` antwortet `PONG`, `ss -tln | grep 6379` zeigt nur `127.0.0.1`.
+**Check:** `docker exec cache redis-cli ping` answers `PONG`, `ss -tln | grep 6379` shows only `127.0.0.1`.
 
-## Aufgabe 8
+## Task 8
 
 ```bash
 dnf install -y httpd policycoreutils-python-utils
@@ -96,9 +96,9 @@ systemctl enable --now httpd
 firewall-cmd --permanent --add-service=http && firewall-cmd --reload
 ```
 
-**Prüfen:** `curl localhost` gibt `exam` aus, `getenforce` meldet `Enforcing`.
+**Check:** `curl localhost` outputs `exam`, `getenforce` reports `Enforcing`.
 
-## Aufgabe 9
+## Task 9
 
 ```bash
 echo '192.168.56.11 lab2' >> /etc/hosts
@@ -107,34 +107,34 @@ echo 'server ptbtime1.ptb.de iburst prefer' > /etc/chrony/conf.d/exam.conf
 systemctl restart chrony; systemctl enable chrony
 ```
 
-**Prüfen:** `getent hosts lab2`, `timedatectl`, `chronyc sources`
+**Check:** `getent hosts lab2`, `timedatectl`, `chronyc sources`
 
-## Aufgabe 10
+## Task 10
 
 ```bash
-nmcli con show                                        # Verbindungsname ermitteln
+nmcli con show                                        # find the connection name
 nmcli con mod <name> +ipv4.routes "10.99.0.0/16 192.168.56.10"
 nmcli con up <name>
 ```
 
-**Prüfen:** `ip route get 10.99.1.1`
+**Check:** `ip route get 10.99.1.1`
 
-## Aufgabe 11
+## Task 11
 
-`/etc/ssh/sshd_config.d/10-exam.conf` (`<lab-benutzer>` ersetzen, sonst sperrst du dich aus):
+`/etc/ssh/sshd_config.d/10-exam.conf` (replace `<lab-user>`, otherwise you will lock yourself out):
 
 ```text
 PermitRootLogin no
-AllowUsers tom <lab-benutzer>
+AllowUsers tom <lab-user>
 ```
 
 ```bash
 sshd -t && systemctl restart ssh
 ```
 
-**Prüfen:** `sshd -T | grep -Ei 'permitrootlogin|allowusers'`
+**Check:** `sshd -T | grep -Ei 'permitrootlogin|allowusers'`
 
-## Aufgabe 12
+## Task 12
 
 `/etc/nginx/conf.d/exam.conf`:
 
@@ -157,9 +157,9 @@ nginx -t && systemctl reload nginx
 systemctl enable nginx
 ```
 
-**Prüfen:** `python3 -m http.server 9000 &` starten, dann `curl -k --resolve exam.lab.local:443:127.0.0.1 https://exam.lab.local/`. Ohne laufendes Backend wäre `502` die richtige Antwort.
+**Check:** start `python3 -m http.server 9000 &`, then `curl -k --resolve exam.lab.local:443:127.0.0.1 https://exam.lab.local/`. Without a running backend, `502` would be the correct answer.
 
-## Aufgabe 13
+## Task 13
 
 ```bash
 pvcreate /dev/vdb
@@ -172,9 +172,9 @@ systemctl daemon-reload; mount -a
 lvextend -r -L 1.5G /dev/vgexam/lvdata
 ```
 
-**Prüfen:** `df -h /data` und `lvs`
+**Check:** `df -h /data` and `lvs`
 
-## Aufgabe 14
+## Task 14
 
 ```bash
 parted -s /dev/vdc mklabel gpt mkpart swap linux-swap 1MiB 1025MiB
@@ -184,9 +184,9 @@ echo "UUID=$(blkid -s UUID -o value /dev/vdc1) none swap sw 0 0" >> /etc/fstab
 swapon -a
 ```
 
-**Prüfen:** `swapon --show`
+**Check:** `swapon --show`
 
-## Aufgabe 15
+## Task 15
 
 ```bash
 apt install -y nfs-kernel-server
@@ -195,9 +195,9 @@ exportfs -rav
 systemctl enable --now nfs-server
 ```
 
-**Prüfen:** `exportfs -v`
+**Check:** `exportfs -v`
 
-## Aufgabe 16
+## Task 16
 
 ```bash
 groupadd exam
@@ -207,24 +207,24 @@ chage -M 45 eva
 echo 'eva - nofile 1000' > /etc/security/limits.d/eva.conf
 ```
 
-**Prüfen:** `id eva`, `chage -l eva`, `su - eva -c 'ulimit -Sn; ulimit -Hn'`
+**Check:** `id eva`, `chage -l eva`, `su - eva -c 'ulimit -Sn; ulimit -Hn'`
 
-## Aufgabe 17
+## Task 17
 
 ```bash
-mkdir -p /data/austausch
-chown root:exam /data/austausch
-chmod 2770 /data/austausch
-setfacl -m u:tom:rx /data/austausch
-setfacl -d -m u:tom:rX /data/austausch
+mkdir -p /data/exchange
+chown root:exam /data/exchange
+chmod 2770 /data/exchange
+setfacl -m u:tom:rx /data/exchange
+setfacl -d -m u:tom:rX /data/exchange
 ```
 
-**Prüfen:** Als `eva` eine Datei anlegen und als `tom` lesen. `getfacl /data/austausch` zeigt `default:user:tom:r-x`.
+**Check:** create a file as `eva` and read it as `tom`. `getfacl /data/exchange` shows `default:user:tom:r-x`.
 
-## Auswertung
+## Evaluation
 
-| Punkte | Empfehlung |
+| Points | Recommendation |
 |---|---|
-| ab 85 | Bereit. Simulator bei killer.sh als letzte Kontrolle nutzen. |
-| 67 bis 84 | Bestanden, aber knapp. Schwache Domänen wiederholen. |
-| unter 67 | Übungen der schwachen Domänen noch einmal ohne Lösungen durchgehen. |
+| 85 or more | Ready. Use the killer.sh simulator as a final check. |
+| 67 to 84 | Passed, but only just. Review weak domains. |
+| below 67 | Go through the exercises of the weak domains again without the solutions. |

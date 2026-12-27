@@ -1,10 +1,10 @@
-# Lösungen 1: Operations Deployment
+# Solutions 1: Operations Deployment
 
-[Übungen](../uebungen/01-operations-deployment.md) · [Zusammenfassung](../zusammenfassung/01-operations-deployment.md)
+[Exercises](../exercises/01-operations-deployment.md) · [Summary](../summary/01-operations-deployment.md)
 
-Oft gibt es mehrere richtige Wege. Entscheidend ist, dass die Prüfung am Ende stimmt.
+There are often several correct ways. What matters is that the check at the end succeeds.
 
-## 1.1 Kernel-Parameter
+## 1.1 Kernel parameters
 
 ```bash
 sysctl -w vm.swappiness=20
@@ -14,9 +14,9 @@ echo dummy > /etc/modules-load.d/dummy.conf
 modprobe dummy
 ```
 
-**Prüfen:** `sysctl vm.swappiness net.ipv4.ip_forward` und `lsmod | grep dummy`, nach einem Neustart erneut. `swappiness` steht dann wieder auf dem alten Wert.
+**Check:** `sysctl vm.swappiness net.ipv4.ip_forward` and `lsmod | grep dummy`, and again after a reboot. `swappiness` is then back to its old value.
 
-## 1.2 Prozesse
+## 1.2 Processes
 
 ```bash
 ps -eo pid,%cpu,cmd --sort=-%cpu | head -3
@@ -25,11 +25,11 @@ renice -n 15 -p "$(cat /root/cpu.pid)"
 kill "$(cat /root/cpu.pid)"
 ```
 
-**Prüfen:** `ps -o ni= -p <pid>` vor dem Beenden, danach liefert `pgrep sha1sum` nichts.
+**Check:** `ps -o ni= -p <pid>` before terminating it. Afterwards `pgrep sha1sum` returns nothing.
 
 ## 1.3 cron
 
-`crontab -e` als root:
+`crontab -e` as root:
 
 ```text
 */10 8-17 * * 1-5 /usr/bin/uptime >> /var/log/uptime.log
@@ -40,17 +40,17 @@ kill "$(cat /root/cpu.pid)"
 echo root > /etc/cron.allow
 ```
 
-Die Stunde `8-17` deckt 8:00 bis 17:59 ab. Das `%` muss maskiert werden.
+The hour `8-17` covers 8:00 to 17:59. The `%` must be escaped.
 
-**Prüfen:** `crontab -l`. Als normaler Benutzer muss `crontab -l` abgelehnt werden.
+**Check:** `crontab -l`. As a normal user, `crontab -l` must be refused.
 
-## 1.4 systemd-Timer
+## 1.4 systemd timer
 
 `/etc/systemd/system/report.service`:
 
 ```ini
 [Unit]
-Description=Plattenbericht
+Description=Disk report
 
 [Service]
 Type=oneshot
@@ -62,7 +62,7 @@ StandardOutput=truncate:/var/log/report.txt
 
 ```ini
 [Unit]
-Description=Plattenbericht täglich
+Description=Daily disk report
 
 [Timer]
 OnCalendar=*-*-* 06:00:00
@@ -78,11 +78,11 @@ systemctl enable --now report.timer
 systemctl start report.service
 ```
 
-Alternative ohne `StandardOutput`: `ExecStart=/bin/bash -c 'df -h > /var/log/report.txt'`.
+Alternative without `StandardOutput`: `ExecStart=/bin/bash -c 'df -h > /var/log/report.txt'`.
 
-**Prüfen:** `systemctl list-timers report.timer` und `cat /var/log/report.txt`.
+**Check:** `systemctl list-timers report.timer` and `cat /var/log/report.txt`.
 
-## 1.5 Pakete
+## 1.5 Packages
 
 ```bash
 # 1
@@ -93,7 +93,7 @@ rpm -qf /usr/bin/passwd              # lab2: passwd
 apt install -y tree && dpkg -L tree
 dnf install -y tree && rpm -ql tree
 
-# 3: keine Ausgabe heißt unverändert
+# 3: no output means unchanged
 rpm -V openssh-server
 
 # 4
@@ -103,7 +103,7 @@ apt-mark hold tree; apt-mark showhold; apt-mark unhold tree
 dnf provides '*/semanage'            # policycoreutils-python-utils
 ```
 
-## 1.6 Repository einbinden
+## 1.6 Adding a repository
 
 ```ini
 [lab]
@@ -113,30 +113,30 @@ enabled=0
 gpgcheck=0
 ```
 
-**Prüfen:** `dnf repolist all | grep lab` zeigt `disabled`. Für die Benutzung im Einzelfall dient `dnf --enablerepo=lab install <paket>`.
+**Check:** `dnf repolist all | grep lab` shows `disabled`. To use it in individual cases, run `dnf --enablerepo=lab install <package>`.
 
-## 1.7 Kaputte fstab
+## 1.7 Broken fstab
 
-systemd wartet etwa 90 Sekunden auf das Gerät und wechselt dann in den Emergency Mode. Dort als root anmelden.
+systemd waits about 90 seconds for the device and then switches to emergency mode. Log in there as root.
 
-Unter Ubuntu ist root oft gesperrt, dann im GRUB-Menü `e` drücken und `init=/bin/bash` an die `linux`-Zeile anhängen.
+On Ubuntu, root is often locked. In that case press `e` in the GRUB menu and append `init=/bin/bash` to the `linux` line.
 
 ```bash
-journalctl -xb | grep -i kaputt     # nur im Emergency Mode
+journalctl -xb | grep -i broken     # only in emergency mode
 mount -o remount,rw /
-sed -i '\|/mnt/kaputt|d' /etc/fstab
+sed -i '\|/mnt/broken|d' /etc/fstab
 findmnt --verify
 sync
-reboot                              # bei init=/bin/bash: exec /sbin/init
+reboot                              # with init=/bin/bash: exec /sbin/init
 ```
 
-**Prüfen:** Nach dem Neustart zeigt `systemctl --failed` nichts. Mit der Option `nofail` hätte der Eintrag den Start nicht verhindert.
+**Check:** after the reboot, `systemctl --failed` shows nothing. With the `nofail` option, the entry would not have prevented the boot.
 
-## 1.8 root-Passwort vergessen
+## 1.8 Forgotten root password
 
-1. Im GRUB-Menü den Eintrag wählen und `e` drücken.
-2. An die Zeile mit `linux` anhängen: `rd.break`. Danach `Ctrl+X`.
-3. In der Shell:
+1. Select the entry in the GRUB menu and press `e`.
+2. Append `rd.break` to the line starting with `linux`. Then press `Ctrl+X`.
+3. In the shell:
 
 ```bash
 mount -o remount,rw /sysroot
@@ -147,7 +147,7 @@ exit
 exit
 ```
 
-Fragt `rd.break` nach einem root-Passwort, dieselbe Zeile stattdessen mit `init=/bin/bash` ergänzen:
+If `rd.break` asks for a root password, append `init=/bin/bash` to the same line instead:
 
 ```bash
 mount -o remount,rw /
@@ -156,9 +156,9 @@ touch /.autorelabel
 exec /usr/lib/systemd/systemd
 ```
 
-Das Neusetzen der Labels dauert einige Minuten, danach startet das System selbst neu.
+Relabeling takes a few minutes, then the system reboots by itself.
 
-**Prüfen:** Login auf der Konsole gelingt, `getenforce` meldet `Enforcing`.
+**Check:** logging in on the console works, `getenforce` reports `Enforcing`.
 
 ## 1.9 libvirt
 
@@ -166,12 +166,12 @@ Das Neusetzen der Labels dauert einige Minuten, danach startet das System selbst
 apt install -y qemu-kvm libvirt-daemon-system virtinst
 systemctl enable --now libvirtd
 qemu-img create -f qcow2 /var/lib/libvirt/images/mini.qcow2 1G
-virsh net-start default; virsh net-autostart default   # meldet ggf., dass es schon läuft
+virsh net-start default; virsh net-autostart default   # may report that it is already running
 
 virt-install --name mini --memory 512 --vcpus 1 \
   --disk /var/lib/libvirt/images/mini.qcow2 --import \
   --osinfo detect=on,require=off --noautoconsole
-# ohne Hardware-Virtualisierung zusätzlich: --virt-type qemu
+# without hardware virtualization, also add: --virt-type qemu
 
 virsh autostart mini
 
@@ -184,16 +184,16 @@ virsh destroy mini
 virsh undefine mini --remove-all-storage
 ```
 
-Die VM findet kein Betriebssystem, das ist hier gewollt. `virsh shutdown` wirkt deshalb nicht, weil niemand auf das ACPI-Signal reagiert.
+The VM finds no operating system, which is intended here. `virsh shutdown` therefore has no effect, because nothing reacts to the ACPI signal.
 
-**Prüfen:** `virsh dominfo mini` zeigt vor dem Löschen `Max memory: 786432 KiB` und `Autostart: enable`.
+**Check:** before deletion, `virsh dominfo mini` shows `Max memory: 786432 KiB` and `Autostart: enable`.
 
-## 1.10 Container
+## 1.10 Containers
 
 ```bash
 apt install -y docker.io
 mkdir -p /srv/html
-echo 'Hallo LFCS' > /srv/html/index.html
+echo 'Hello LFCS' > /srv/html/index.html
 docker run -d --name web -p 8080:80 \
   -v /srv/html:/usr/share/nginx/html:ro \
   --restart unless-stopped --memory 128m nginx:alpine
@@ -208,7 +208,7 @@ docker build -t lfcs-web:1.0 .
 docker run -d --name web2 -p 8081:80 lfcs-web:1.0
 ```
 
-**Prüfen:** `curl localhost:8080` und `curl localhost:8081` geben `Hallo LFCS` aus. `docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.RestartPolicy.Name}}' web` zeigt `134217728 unless-stopped`. Außerdem muss `systemctl is-enabled docker` `enabled` melden.
+**Check:** `curl localhost:8080` and `curl localhost:8081` output `Hello LFCS`. `docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.RestartPolicy.Name}}' web` shows `134217728 unless-stopped`. In addition, `systemctl is-enabled docker` must report `enabled`.
 
 ## 1.11 SELinux
 
@@ -234,6 +234,6 @@ systemctl enable --now httpd
 firewall-cmd --permanent --add-port=8899/tcp && firewall-cmd --reload
 ```
 
-`conf.d/*.conf` wird am Ende von `httpd.conf` eingebunden, deshalb gewinnt der neue `DocumentRoot`.
+`conf.d/*.conf` is included at the end of `httpd.conf`, so the new `DocumentRoot` wins.
 
-**Prüfen:** `curl localhost:8899` gibt `SELinux ok` aus, `ls -dZ /web` zeigt `httpd_sys_content_t`, `getenforce` meldet `Enforcing`.
+**Check:** `curl localhost:8899` outputs `SELinux ok`, `ls -dZ /web` shows `httpd_sys_content_t`, `getenforce` reports `Enforcing`.

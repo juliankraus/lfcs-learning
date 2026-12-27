@@ -1,8 +1,8 @@
-# Lösungen 2: Networking
+# Solutions 2: Networking
 
-[Übungen](../uebungen/02-networking.md) · [Zusammenfassung](../zusammenfassung/02-networking.md)
+[Exercises](../exercises/02-networking.md) · [Summary](../summary/02-networking.md)
 
-## 2.1 Feste IP-Adressen
+## 2.1 Static IP addresses
 
 lab1, `/etc/netplan/60-lab.yaml`:
 
@@ -31,9 +31,9 @@ nmcli con add type ethernet ifname enp0s8 con-name lab \
 nmcli con up lab
 ```
 
-**Prüfen:** von lab1 aus `ping -c2 192.168.56.11` und `ping -c2 fd00:56::11`.
+**Check:** from lab1, `ping -c2 192.168.56.11` and `ping -c2 fd00:56::11`.
 
-## 2.2 Hostname und Namensauflösung
+## 2.2 Hostname and name resolution
 
 ```bash
 hostnamectl set-hostname lab1.lab.local
@@ -41,12 +41,12 @@ echo '192.168.56.11 lab2.lab.local lab2' >> /etc/hosts
 getent hosts lab2
 ```
 
-`dig` fragt direkt einen DNS-Server und liest `/etc/hosts` nicht. `getent`, `ping` und die meisten Programme gehen über `/etc/nsswitch.conf` und finden den Eintrag. Ausnahme: Läuft `systemd-resolved` als lokaler DNS-Server, beantwortet dieser auch Einträge aus `/etc/hosts`, dann liefert `dig lab2` unter Ubuntu doch ein Ergebnis.
+`dig` queries a DNS server directly and does not read `/etc/hosts`. `getent`, `ping` and most programs go through `/etc/nsswitch.conf` and find the entry. Exception: if `systemd-resolved` is running as a local DNS server, it also answers entries from `/etc/hosts`, so on Ubuntu `dig lab2` does return a result.
 
-## 2.3 Zeitsynchronisation
+## 2.3 Time synchronization
 
 ```bash
-# beide
+# both
 timedatectl set-timezone Europe/Berlin
 
 # lab1
@@ -56,26 +56,26 @@ pool pool.ntp.org iburst
 allow 192.168.56.0/24
 CONF
 systemctl enable chrony; systemctl restart chrony
-# Falls eine Firewall aktiv ist: UDP 123 öffnen
+# If a firewall is active: open UDP 123
 
-# lab2: vorhandene pool- und server-Zeilen auskommentieren
+# lab2: comment out existing pool and server lines
 sed -i -E 's/^(pool|server|sourcedir) /#&/' /etc/chrony.conf
 echo 'server 192.168.56.10 iburst' >> /etc/chrony.conf
 systemctl enable chronyd; systemctl restart chronyd
 ```
 
-**Prüfen:** Auf lab2 zeigt `chronyc sources` nur `192.168.56.10`, nach kurzer Zeit mit `^*`. Auf lab1 listet `chronyc clients` lab2 auf.
+**Check:** on lab2, `chronyc sources` shows only `192.168.56.10`, marked `^*` after a short time. On lab1, `chronyc clients` lists lab2.
 
-## 2.4 Fehlersuche
+## 2.4 Troubleshooting
 
 ```bash
-# von lab1
-ping -c2 192.168.56.11          # Host antwortet
-nc -zv 192.168.56.11 80         # Port nicht erreichbar
+# from lab1
+ping -c2 192.168.56.11          # host answers
+nc -zv 192.168.56.11 80         # port not reachable
 
-# auf lab2
-ss -tlnp | grep :80             # Ursache 1: lauscht nur auf 127.0.0.1
-firewall-cmd --list-all         # Ursache 2: http fehlt
+# on lab2
+ss -tlnp | grep :80             # cause 1: only listens on 127.0.0.1
+firewall-cmd --list-all         # cause 2: http is missing
 
 sed -i 's/listen 127.0.0.1:80;/listen 80;/' /etc/nginx/nginx.conf
 nginx -t && systemctl restart nginx
@@ -83,14 +83,14 @@ systemctl enable nginx
 firewall-cmd --permanent --add-service=http && firewall-cmd --reload
 ```
 
-**Prüfen:** `curl -I http://192.168.56.11` von lab1 liefert `200`.
+**Check:** `curl -I http://192.168.56.11` from lab1 returns `200`.
 
-## 2.5 SSH absichern
+## 2.5 Securing SSH
 
-Zuerst den Schlüssel übertragen, solange die Passwortanmeldung noch möglich ist. `anna` muss auf beiden Systemen existieren.
+Transfer the key first, while password login is still possible. `anna` must exist on both systems.
 
 ```bash
-# lab2, als anna
+# lab2, as anna
 ssh-keygen -t ed25519
 ssh-copy-id anna@192.168.56.10
 ssh anna@192.168.56.10 hostname
@@ -109,12 +109,12 @@ KbdInteractiveAuthentication no
 sshd -t
 sshd -T | grep -Ei '^(port|permitrootlogin|passwordauthentication)'
 systemctl daemon-reload
-systemctl restart ssh.socket        # Ubuntu 24.04, sonst: systemctl restart ssh
+systemctl restart ssh.socket        # Ubuntu 24.04, otherwise: systemctl restart ssh
 ```
 
-Der Name `10-…` sorgt dafür, dass die Datei vor `50-cloud-init.conf` gelesen wird und damit gewinnt.
+The name `10-…` ensures that the file is read before `50-cloud-init.conf` and therefore wins.
 
-lab2, `/home/anna/.ssh/config` mit Rechten `600`:
+lab2, `/home/anna/.ssh/config` with permissions `600`:
 
 ```text
 Host l1
@@ -123,18 +123,18 @@ Host l1
     Port 2222
 ```
 
-**Prüfen:** `ssh l1` funktioniert. `ssh -p 2222 -o PubkeyAuthentication=no anna@192.168.56.10` wird mit `Permission denied` abgelehnt. `ss -tlnp | grep 2222` zeigt den Port.
+**Check:** `ssh l1` works. `ssh -p 2222 -o PubkeyAuthentication=no anna@192.168.56.10` is rejected with `Permission denied`. `ss -tlnp | grep 2222` shows the port.
 
-## 2.6 SSH-Tunnel
+## 2.6 SSH tunnel
 
 ```bash
 ssh -fN -L 9080:127.0.0.1:80 anna@192.168.56.11
 curl localhost:9080
 ```
 
-`-N` führt kein Kommando aus, `-f` geht in den Hintergrund. Beenden mit `pkill -f 9080:127.0.0.1:80`.
+`-N` runs no command, `-f` goes to the background. Stop it with `pkill -f 9080:127.0.0.1:80`.
 
-## 2.7 Paketfilter mit nftables
+## 2.7 Packet filtering with nftables
 
 `/etc/nftables.conf`:
 
@@ -167,11 +167,11 @@ nft -c -f /etc/nftables.conf
 systemctl enable nftables; systemctl restart nftables
 ```
 
-Port 8080 braucht keine eigene Freigabe, weil die Umleitung vor der `input`-Kette greift.
+Port 8080 needs no rule of its own, because the redirect takes effect before the `input` chain.
 
-**Prüfen:** von lab2 aus `curl http://192.168.56.10:8080` und `ssh -p 2222 anna@192.168.56.10`. `flush ruleset` löscht auch die Regeln von Docker. Nach der Übung gegebenenfalls `systemctl restart docker`.
+**Check:** from lab2, `curl http://192.168.56.10:8080` and `ssh -p 2222 anna@192.168.56.10`. `flush ruleset` also deletes Docker's rules. If necessary, run `systemctl restart docker` after the exercise.
 
-## 2.8 NAT-Router
+## 2.8 NAT router
 
 lab1:
 
@@ -180,7 +180,7 @@ echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-forward.conf
 sysctl --system
 ```
 
-In `/etc/nftables.conf` ergänzen:
+Add to `/etc/nftables.conf`:
 
 ```text
 table inet forwarding {
@@ -203,7 +203,7 @@ table ip masq {
 nft -c -f /etc/nftables.conf && systemctl restart nftables
 ```
 
-lab2. Zum Testen den eigenen Internetzugang der VM vorübergehend trennen:
+lab2. For testing, temporarily disconnect the VM's own internet access:
 
 ```bash
 nmcli con mod lab ipv4.gateway 192.168.56.10 ipv4.dns 1.1.1.1
@@ -211,9 +211,9 @@ nmcli con up lab
 nmcli device disconnect enp0s3
 ```
 
-**Prüfen:** Auf lab2 geht `ip route get 1.1.1.1` über `192.168.56.10`, und `ping -c2 1.1.1.1` klappt. Auf lab1 zeigt `tcpdump -ni enp0s3 icmp` die Adresse von lab1 als Absender.
+**Check:** on lab2, `ip route get 1.1.1.1` goes through `192.168.56.10`, and `ping -c2 1.1.1.1` works. On lab1, `tcpdump -ni enp0s3 icmp` shows the address of lab1 as the sender.
 
-## 2.9 Statische Route
+## 2.9 Static route
 
 ```bash
 nmcli con mod lab +ipv4.routes "10.50.0.0/16 192.168.56.10"
@@ -221,7 +221,7 @@ nmcli con up lab
 ip route get 10.50.1.1
 ```
 
-Mit netplan stünde unter der Schnittstelle:
+With netplan, this would go under the interface:
 
 ```yaml
 routes:
@@ -229,9 +229,9 @@ routes:
     via: 192.168.56.10
 ```
 
-**Prüfen:** Die Ausgabe enthält `via 192.168.56.10 dev enp0s8`.
+**Check:** the output contains `via 192.168.56.10 dev enp0s8`.
 
-## 2.10 Bridge und Bond
+## 2.10 Bridge and bond
 
 ```bash
 ip link add bond0 type bond mode active-backup miimon 100
@@ -248,9 +248,9 @@ grep 'Currently Active Slave' /proc/net/bonding/bond0
 bridge link
 ```
 
-Mitglieder müssen ausgeschaltet sein, bevor sie in einen Bond aufgenommen werden.
+Members must be down before they are added to a bond.
 
-Dauerhaft mit netplan:
+Persistent with netplan:
 
 ```yaml
 network:
@@ -267,15 +267,15 @@ network:
         mii-monitor-interval: 100
 ```
 
-Aufräumen: `ip link del br0; ip link del bond0; ip link del dum0; ip link del dum1; ip link del dum2`
+Clean up: `ip link del br0; ip link del bond0; ip link del dum0; ip link del dum1; ip link del dum2`
 
-## 2.11 Load Balancer
+## 2.11 Load balancer
 
 `/etc/nginx/conf.d/app.conf`:
 
 ```nginx
 upstream app_backend {
-    zone app_backend 64k;             # Zähler für alle Worker gemeinsam
+    zone app_backend 64k;             # counters shared by all workers
     server 127.0.0.1:8001;
     server 127.0.0.1:8002;
 }
@@ -298,7 +298,7 @@ nginx -t && systemctl reload nginx
 for i in 1 2 3 4; do curl -s -H 'Host: app.lab.local' http://localhost/; done
 ```
 
-An `/etc/haproxy/haproxy.cfg` anhängen:
+Append to `/etc/haproxy/haproxy.cfg`:
 
 ```text
 frontend web_in
@@ -319,8 +319,8 @@ haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl restart haproxy
 for i in 1 2 3 4; do curl -s localhost:8090; done
 ```
 
-**Prüfen:** Beide Schleifen geben `eins` und `zwei` im Wechsel aus.
+**Check:** both loops output `one` and `two` alternately.
 
-Ohne `zone` zählt jeder nginx-Worker für sich. Bei wenigen Anfragen kann dann mehrmals dasselbe Backend antworten.
+Without `zone`, each nginx worker counts on its own. With only a few requests, the same backend may then answer several times.
 
-**Ausfall:** HAProxy prüft aktiv und nimmt das Backend nach drei Fehlversuchen heraus. nginx bemerkt den Ausfall erst bei einer echten Anfrage, versucht dann den nächsten Server und meidet den ausgefallenen für `fail_timeout` (Standard 10 Sekunden).
+**Failure:** HAProxy checks actively and removes the backend after three failed attempts. nginx only notices the failure on a real request, then tries the next server and avoids the failed one for `fail_timeout` (10 seconds by default).
