@@ -28,7 +28,42 @@ find /srv -type d -exec chmod 750 {} +           # action on all matches
 find /tmp -name '*.tmp' -mmin +60 -delete        # always put -delete last
 ```
 
-`-mtime -7` means newer, `+7` older than 7 days. `-perm -4000` means: at least this bit is set.
+`-perm -4000` means: at least this bit is set.
+
+#### Time ranges and specific points in time
+
+```bash
+# Relative: age in days (-mtime) or minutes (-mmin)
+find / -type f -mtime +5 -mtime -10 2>/dev/null            # between 6 and 10 days old
+find /var/log -type f -mmin +30 -mmin -60                  # between 30 and 60 minutes old
+find /etc -type f -daystart -mtime 0                       # modified today (since midnight)
+
+# Absolute: date and time (-newermt)
+find / -type f -newermt '2026-12-01 00:00:00' 2>/dev/null  # modified after this point in time
+find /etc -type f ! -newermt '2026-12-01'                  # not modified since 1 December, 00:00
+find /var -type f -newermt '2026-12-01' ! -newermt '2026-12-15 12:00:00'   # between two points in time
+find /etc -type f -newermt '2 hours ago'                   # relative expressions work too
+
+# Compared with another file
+find /etc -type f -newer /etc/hostname                     # modified more recently than this file
+```
+
+`-mtime` counts completed 24-hour periods and ignores fractions:
+
+| Test | Matches files modified |
+|---|---|
+| `-mtime -7` | less than 7 days ago |
+| `-mtime 7` | at least 7 but less than 8 days ago |
+| `-mtime +7` | at least 8 days ago |
+
+The letter after `-` selects the timestamp: `m` for content (`-mtime`, `-mmin`), `a` for last access (`-atime`, `-amin`), `c` for inode changes such as permissions or owner (`-ctime`, `-cmin`). With absolute times this becomes `-newermt`, `-newerat` and `-newerct`.
+
+**Pitfalls**
+
+- `c` stands for *change*, not *creation*.
+- `-newermt` uses the system's local time zone. Without a time, `00:00:00` applies.
+- Put `-daystart` before the time test, because it only affects the tests that follow it.
+- Access times are often updated with a delay (`relatime`) or not at all (`noatime`).
 
 ### Processing text
 
