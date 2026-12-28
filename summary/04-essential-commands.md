@@ -28,7 +28,70 @@ find /srv -type d -exec chmod 750 {} +           # action on all matches
 find /tmp -name '*.tmp' -mmin +60 -delete        # always put -delete last
 ```
 
-`-mtime -7` means newer, `+7` older than 7 days. `-perm -4000` means: at least this bit is set.
+`-perm -4000` means: at least this bit is set.
+
+#### Time ranges and specific points in time
+
+```bash
+# Relative: age in days (-mtime) or minutes (-mmin)
+find / -type f -mtime +5 -mtime -10 2>/dev/null            # between 6 and 10 days old
+find /var/log -type f -mmin +30 -mmin -60                  # between 30 and 60 minutes old
+find /etc -type f -daystart -mtime 0                       # modified today (since midnight)
+
+# Absolute: date and time (-newermt)
+find / -type f -newermt '2026-12-01 00:00:00' 2>/dev/null  # modified after this point in time
+find /etc -type f ! -newermt '2026-12-01'                  # not modified since 1 December, 00:00
+find /var -type f -newermt '2026-12-01' ! -newermt '2026-12-15 12:00:00'   # between two points in time
+find /etc -type f -newermt '2 hours ago'                   # relative expressions work too
+
+# Compared with another file
+find /etc -type f -newer /etc/hostname                     # modified more recently than this file
+```
+
+`-mtime` counts completed 24-hour periods and ignores fractions:
+
+| Test | Matches files modified |
+|---|---|
+| `-mtime -7` | less than 7 days ago |
+| `-mtime 7` | at least 7 but less than 8 days ago |
+| `-mtime +7` | at least 8 days ago |
+
+#### Timestamps: atime, mtime, ctime, btime
+
+| Timestamp | Meaning | Updated by, for example | In `find` |
+|---|---|---|---|
+| `atime` (access) | last read of the content | `cat`, `grep`, `cp` (on the source) | `-atime`, `-amin`, `-newerat` |
+| `mtime` (modify) | last change of the **content** | `echo >>`, saving in an editor | `-mtime`, `-mmin`, `-newermt` |
+| `ctime` (change) | last change of the **inode**: content or metadata | everything that changes `mtime`, plus `chmod`, `chown`, `ln`, usually `mv` | `-ctime`, `-cmin`, `-newerct` |
+| `btime` (birth) | creation of the file in this filesystem | never updated afterwards | `-newerBt`, often unsupported on Linux |
+
+For directories, `mtime` changes when entries are created, deleted or renamed in them, not when the content of a file inside changes.
+
+```bash
+stat file                              # all four: Access, Modify, Change, Birth
+stat -c '%x | %y | %z | %w' file       # atime | mtime | ctime | btime
+ls -l file                             # mtime (default)
+ls -lu file; ls -lc file               # atime; ctime
+ls -l --time=birth file                # btime (newer coreutils)
+
+touch file                             # set atime and mtime to now
+touch -d '2026-12-01 08:00' file       # set both to a specific time
+touch -a file; touch -m file           # only atime; only mtime
+
+find /etc -type f -ctime -1            # content, permissions or owner changed in the last 24 hours
+```
+
+**Use cases:** `mtime` for backups and cleaning up old files, `ctime` for finding changed permissions or files with a backdated `mtime`, `atime` for finding unused files, `btime` for finding out when a file was created.
+
+**Pitfalls**
+
+- `ctime` means *change*, not *creation*. The creation time is `btime`.
+- `ctime` cannot be set with `touch`. Even `touch -d` with an old date sets `ctime` to now.
+- `cp` creates a new file with new timestamps. `cp -p` and `cp -a` preserve `atime` and `mtime`, but not `ctime` and `btime`.
+- `atime` is unreliable: with `relatime` (default) it is only updated if it is not newer than `mtime` or `ctime`, or is more than 24 hours old. With `noatime` it is not updated at all.
+- `stat` shows `-` for `Birth` if the filesystem or kernel does not provide `btime`. `find` may reject `-newerBt` even if `stat` shows a value.
+- `-newermt` uses the system's local time zone. Without a time, `00:00:00` applies.
+- Put `-daystart` before the time test, because it only affects the tests that follow it.
 
 ### Processing text
 
