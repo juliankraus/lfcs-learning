@@ -56,14 +56,42 @@ find /etc -type f -newer /etc/hostname                     # modified more recen
 | `-mtime 7` | at least 7 but less than 8 days ago |
 | `-mtime +7` | at least 8 days ago |
 
-The letter after `-` selects the timestamp: `m` for content (`-mtime`, `-mmin`), `a` for last access (`-atime`, `-amin`), `c` for inode changes such as permissions or owner (`-ctime`, `-cmin`). With absolute times this becomes `-newermt`, `-newerat` and `-newerct`.
+#### Timestamps: atime, mtime, ctime, btime
+
+| Timestamp | Meaning | Updated by, for example | In `find` |
+|---|---|---|---|
+| `atime` (access) | last read of the content | `cat`, `grep`, `cp` (on the source) | `-atime`, `-amin`, `-newerat` |
+| `mtime` (modify) | last change of the **content** | `echo >>`, saving in an editor | `-mtime`, `-mmin`, `-newermt` |
+| `ctime` (change) | last change of the **inode**: content or metadata | everything that changes `mtime`, plus `chmod`, `chown`, `ln`, usually `mv` | `-ctime`, `-cmin`, `-newerct` |
+| `btime` (birth) | creation of the file in this filesystem | never updated afterwards | `-newerBt`, often unsupported on Linux |
+
+For directories, `mtime` changes when entries are created, deleted or renamed in them, not when the content of a file inside changes.
+
+```bash
+stat file                              # all four: Access, Modify, Change, Birth
+stat -c '%x | %y | %z | %w' file       # atime | mtime | ctime | btime
+ls -l file                             # mtime (default)
+ls -lu file; ls -lc file               # atime; ctime
+ls -l --time=birth file                # btime (newer coreutils)
+
+touch file                             # set atime and mtime to now
+touch -d '2026-12-01 08:00' file       # set both to a specific time
+touch -a file; touch -m file           # only atime; only mtime
+
+find /etc -type f -ctime -1            # content, permissions or owner changed in the last 24 hours
+```
+
+**Use cases:** `mtime` for backups and cleaning up old files, `ctime` for finding changed permissions or files with a backdated `mtime`, `atime` for finding unused files, `btime` for finding out when a file was created.
 
 **Pitfalls**
 
-- `c` stands for *change*, not *creation*.
+- `ctime` means *change*, not *creation*. The creation time is `btime`.
+- `ctime` cannot be set with `touch`. Even `touch -d` with an old date sets `ctime` to now.
+- `cp` creates a new file with new timestamps. `cp -p` and `cp -a` preserve `atime` and `mtime`, but not `ctime` and `btime`.
+- `atime` is unreliable: with `relatime` (default) it is only updated if it is not newer than `mtime` or `ctime`, or is more than 24 hours old. With `noatime` it is not updated at all.
+- `stat` shows `-` for `Birth` if the filesystem or kernel does not provide `btime`. `find` may reject `-newerBt` even if `stat` shows a value.
 - `-newermt` uses the system's local time zone. Without a time, `00:00:00` applies.
 - Put `-daystart` before the time test, because it only affects the tests that follow it.
-- Access times are often updated with a delay (`relatime`) or not at all (`noatime`).
 
 ### Processing text
 
