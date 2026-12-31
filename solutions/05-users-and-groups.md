@@ -4,6 +4,8 @@
 
 ## 5.1 Users and groups
 
+[Back to the exercise](../exercises/05-users-and-groups.md#51-users-and-groups-easy)
+
 ```bash
 groupadd -g 3000 dev
 useradd -m -u 3001 -g dev -s /bin/bash clara
@@ -15,6 +17,8 @@ usermod -aG adm clara
 **Check:** `id clara` shows `uid=3001(clara) gid=3000(dev) groups=3000(dev),4(adm)`.
 
 ## 5.2 Password rules
+
+[Back to the exercise](../exercises/05-users-and-groups.md#52-password-rules-easy)
 
 ```bash
 chage -M 60 -W 10 -E 2027-06-30 clara
@@ -30,6 +34,8 @@ Then set a new password as root with `passwd clara`. Otherwise every `su - clara
 
 ## 5.3 sudo
 
+[Back to the exercise](../exercises/05-users-and-groups.md#53-sudo-medium)
+
 `visudo -f /etc/sudoers.d/dev-cron`:
 
 ```text
@@ -41,6 +47,8 @@ Then set a new password as root with `passwd clara`. Otherwise every `su - clara
 **Check:** `visudo -c` and `sudo -l -U clara`.
 
 ## 5.4 Profiles
+
+[Back to the exercise](../exercises/05-users-and-groups.md#54-profiles-medium)
 
 ```bash
 echo 'export LAB_ENV=training' > /etc/profile.d/lab.sh
@@ -65,6 +73,8 @@ Check `PATH` with an interactive shell (`su - clara`, then `echo $PATH`), becaus
 
 ## 5.5 Limits
 
+[Back to the exercise](../exercises/05-users-and-groups.md#55-limits-medium)
+
 `/etc/security/limits.d/lab.conf`:
 
 ```text
@@ -76,6 +86,8 @@ clara  hard  nofile  4096
 **Check:** `su - clara -c 'ulimit -Sn; ulimit -Hn; ulimit -u'` outputs `2048`, `4096` and `150`.
 
 ## 5.6 ACLs
+
+[Back to the exercise](../exercises/05-users-and-groups.md#56-acls-medium)
 
 ```bash
 useradd -m auditor
@@ -99,6 +111,8 @@ getfacl /srv/project/a.txt
 
 ## 5.7 Locking an account
 
+[Back to the exercise](../exercises/05-users-and-groups.md#57-locking-an-account-easy)
+
 ```bash
 usermod -L -e 1 clara              # lock the password and expire the account
 usermod -U -e 2027-06-30 clara     # unlock, restore the expiry date from 5.2
@@ -109,6 +123,8 @@ usermod -U -e 2027-06-30 clara     # unlock, restore the expiry date from 5.2
 **Check:** `chage -l clara`, and `passwd -S clara` shows `L` (locked) or `P` (usable).
 
 ## 5.8 LDAP
+
+[Back to the exercise](../exercises/05-users-and-groups.md#58-ldap-hard)
 
 ```bash
 apt install -y sssd sssd-ldap sssd-tools libnss-sss libpam-sss ldap-utils

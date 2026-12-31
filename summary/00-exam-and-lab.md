@@ -1,5 +1,12 @@
 # Exam, Strategy and Lab Setup
 
+> [!TIP]
+> **In short**
+>
+> - 2 hours, 17 to 20 hands-on tasks, 67% to pass
+> - Only man pages and local documentation are allowed
+> - Want to start practising? Go straight to [Setting up the lab](#setting-up-the-lab)
+
 ## Exam facts
 
 | Item | Value |
@@ -23,6 +30,13 @@ Sources: [LFCS product page](https://training.linuxfoundation.org/certification/
 Check these again before you register, because prices and rules can change.
 
 ### How the exam environment works
+
+The same loop for every task:
+
+```mermaid
+flowchart LR
+  A["Read the task"] --> B["ssh to the host"] --> C["sudo -i"] --> D["Solve it"] --> E["Verify it"] --> F["exit back<br/>to base"] --> A
+```
 
 - Each task names the host it must be solved on. Connect with `ssh <nodename>`.
 - Nested SSH is not supported: after each task, return to the base system with `exit`.

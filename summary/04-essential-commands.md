@@ -17,6 +17,20 @@ In addition there are the [shell basics](#0-shell-basics). They are not listed a
 
 **What for?** Finding files, filtering text, evaluating logs, setting permissions, creating archives.
 
+```mermaid
+flowchart LR
+  A["cat file"] -- "stdout" --> P{{"pipe"}} --> B["grep error"] -- "stdout" --> C["> result.txt"]
+  A -- "stderr" --> D["2> errors.txt"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `find /etc -name '*.conf'`: find files
+> - `grep -rin 'error' /var/log`: find text in files
+> - `sed -i.bak 's/old/new/g' file`: replace, with a backup
+> - `tar -czf backup.tar.gz -C / etc`: create an archive
+
 ### Finding files
 
 ```bash
@@ -58,6 +72,9 @@ find /etc -type f -newer /etc/hostname                     # modified more recen
 
 #### Timestamps: atime, mtime, ctime, btime
 
+<details>
+<summary>Reference: open it when you need it</summary>
+
 | Timestamp | Meaning | Updated by, for example | In `find` |
 |---|---|---|---|
 | `atime` (access) | last read of the content | `cat`, `grep`, `cp` (on the source) | `-atime`, `-amin`, `-newerat` |
@@ -83,15 +100,18 @@ find /etc -type f -ctime -1            # content, permissions or owner changed i
 
 **Use cases:** `mtime` for backups and cleaning up old files, `ctime` for finding changed permissions or files with a backdated `mtime`, `atime` for finding unused files, `btime` for finding out when a file was created.
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - `ctime` means *change*, not *creation*. The creation time is `btime`.
+> - `ctime` cannot be set with `touch`. Even `touch -d` with an old date sets `ctime` to now.
+> - `cp` creates a new file with new timestamps. `cp -p` and `cp -a` preserve `atime` and `mtime`, but not `ctime` and `btime`.
+> - `atime` is unreliable: with `relatime` (default) it is only updated if it is not newer than `mtime` or `ctime`, or is more than 24 hours old. With `noatime` it is not updated at all.
+> - `stat` shows `-` for `Birth` if the filesystem or kernel does not provide `btime`. `find` may reject `-newerBt` even if `stat` shows a value.
+> - `-newermt` uses the system's local time zone. Without a time, `00:00:00` applies.
+> - Put `-daystart` before the time test, because it only affects the tests that follow it.
 
-- `ctime` means *change*, not *creation*. The creation time is `btime`.
-- `ctime` cannot be set with `touch`. Even `touch -d` with an old date sets `ctime` to now.
-- `cp` creates a new file with new timestamps. `cp -p` and `cp -a` preserve `atime` and `mtime`, but not `ctime` and `btime`.
-- `atime` is unreliable: with `relatime` (default) it is only updated if it is not newer than `mtime` or `ctime`, or is more than 24 hours old. With `noatime` it is not updated at all.
-- `stat` shows `-` for `Birth` if the filesystem or kernel does not provide `btime`. `find` may reject `-newerBt` even if `stat` shows a value.
-- `-newermt` uses the system's local time zone. Without a time, `00:00:00` applies.
-- Put `-daystart` before the time test, because it only affects the tests that follow it.
+</details>
 
 ### Processing text
 
@@ -137,6 +157,8 @@ rsync -aHAX --delete /source/ /target/     # mirror, with ACLs and xattrs
 
 Hard links share the inode, only work within the same filesystem and not for directories. Symlinks store a path and can dangle.
 
+**Practise now:** [4.1 Finding files](../exercises/04-essential-commands.md#41-finding-files-easy) · [4.2 Processing text](../exercises/04-essential-commands.md#42-processing-text-medium) · [4.3 Permissions and links](../exercises/04-essential-commands.md#43-permissions-and-links-easy) · [4.4 Archives](../exercises/04-essential-commands.md#44-archives-easy)
+
 ---
 
 ## 1. Git
@@ -145,12 +167,32 @@ Hard links share the inode, only work within the same filesystem and not for dir
 
 **Use cases:** track changes to configurations under `/etc`, maintain scripts as a team, go back from a faulty state.
 
-**Core idea:** working directory → `git add` → staging area → `git commit` → local repository → `git push` → remote.
+```mermaid
+flowchart LR
+  A["Working directory"] -- "git add" --> B["Staging area"]
+  B -- "git commit" --> C["Local repository"]
+  C -- "git push" --> D["Remote"]
+  D -- "git pull" --> A
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `git status`: where am I? Use it all the time
+> - `git add file`, then `git commit -m "Message"`: save
+> - `git switch -c feature`: new branch
+> - `git merge feature`: bring it into the current branch
+
+**Set up once**
 
 ```bash
 git config --global user.name  "Max Muster"
 git config --global user.email "max@example.com"
+```
 
+**Start and save**
+
+```bash
 git init project                     # new repository
 git clone <url> [directory]
 git status; git diff; git diff --staged
@@ -158,16 +200,28 @@ git add file; git add -A
 git commit -m "Message"
 git log --oneline --graph --all
 git show <commit>
+```
 
+**Branches**
+
+```bash
 git switch -c feature                # create and switch to a branch (old: checkout -b)
 git switch main
 git merge feature                    # merge feature into the current branch
 git branch -d feature                # delete a merged branch
+```
 
+**Remote**
+
+```bash
 git remote add origin <url>; git remote -v
 git push -u origin main
 git fetch; git pull
+```
 
+**Undo, park, mark**
+
+```bash
 git restore file                    # discard changes in the working directory
 git restore --staged file           # remove from the staging area
 git revert <commit>                  # reverse commit, safe with shared history
@@ -178,11 +232,14 @@ git tag -a v1.0 -m "Release 1.0"
 
 **Resolving a merge conflict:** open the file, clean up the blocks between `<<<<<<<`, `=======` and `>>>>>>>`, then `git add file` and `git commit`. Abort with `git merge --abort`.
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - `.gitignore` has no effect on files that are already tracked. Fix: `git rm --cached file`.
+> - `git reset --hard` irrevocably deletes uncommitted changes.
+> - Empty directories are not versioned.
 
-- `.gitignore` has no effect on files that are already tracked. Fix: `git rm --cached file`.
-- `git reset --hard` irrevocably deletes uncommitted changes.
-- Empty directories are not versioned.
+**Practise now:** [4.5 Git](../exercises/04-essential-commands.md#45-git-medium)
 
 ---
 
@@ -191,6 +248,21 @@ git tag -a v1.0 -m "Release 1.0"
 **What is it?** systemd is PID 1 and manages services, timers, mounts and sockets as *units*.
 
 **Use cases:** start your own application at boot, restart it automatically after crashes, investigate a faulty service.
+
+```mermaid
+flowchart LR
+  A["systemctl status<br/>what is wrong?"] --> B["journalctl -xeu<br/>why?"] --> C["Fix it"] --> D["daemon-reload<br/>if the unit changed"] --> E["restart"] --> F{"Running?"}
+  F -- no --> A
+  F -- yes --> G["enable"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `systemctl status nginx`: is it running?
+> - `systemctl enable --now nginx`: start now **and** at boot
+> - `journalctl -xeu nginx`: why did it fail?
+> - `systemctl daemon-reload`: after every change to a unit file
 
 | Path | Contents |
 |---|---|
@@ -206,9 +278,19 @@ systemctl start|stop|restart|reload nginx
 systemctl enable --now nginx          # start at boot and right now
 systemctl disable --now nginx
 systemctl mask nginx                  # prevent starting completely
+```
+
+**Check and list**
+
+```bash
 systemctl is-active nginx; systemctl is-enabled nginx
 systemctl --failed
 systemctl list-unit-files --type=service
+```
+
+**Read and change units**
+
+```bash
 systemctl cat nginx                   # effective unit including drop-ins
 systemctl edit nginx                  # create a drop-in (override.conf)
 systemctl daemon-reload               # after manual changes to unit files
@@ -267,17 +349,36 @@ systemctl enable --now myapp
 | `217/USER` | the user from `User=` does not exist |
 | `start-limit-hit` | too many restarts, then run `systemctl reset-failed service` |
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - `ExecStart` needs an absolute path (or a name from the fixed search path) and does not run in a shell. Pipes and `&&` only work with `/bin/bash -c '...'`.
+> - To replace `ExecStart` in a drop-in, first reset it with an empty `ExecStart=` line.
+> - `enable` does not start a service, and `start` does not enable it permanently.
 
-- `ExecStart` needs an absolute path (or a name from the fixed search path) and does not run in a shell. Pipes and `&&` only work with `/bin/bash -c '...'`.
-- To replace `ExecStart` in a drop-in, first reset it with an empty `ExecStart=` line.
-- `enable` does not start a service, and `start` does not enable it permanently.
+**Practise now:** [4.6 Your own service](../exercises/04-essential-commands.md#46-your-own-service-medium) · [4.7 Broken service](../exercises/04-essential-commands.md#47-broken-service-medium)
 
 ---
 
 ## 3. Monitoring performance
 
 **Use cases:** a system is slow, a process hogs the CPU, memory is running out.
+
+```mermaid
+flowchart TD
+  A["System is slow<br/>vmstat 1 5"] --> B{"Which column is high?"}
+  B -- "r" --> C["CPU<br/>ps aux --sort=-%cpu"]
+  B -- "si, so" --> D["RAM<br/>free -h"]
+  B -- "wa" --> E["Disk<br/>iostat -xz 1"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `top` or `htop`: first overview
+> - `free -h`: look at `available`
+> - `vmstat 1 5`: CPU, RAM or disk?
+> - `journalctl -p err -b`: errors since the last boot
 
 | Resource | Commands |
 |---|---|
@@ -307,6 +408,8 @@ journalctl -k                       # kernel messages, like dmesg
 
 Persistent journal: set `Storage=persistent` in `/etc/systemd/journald.conf`, then run `systemctl restart systemd-journald`. Classic logs: `/var/log/syslog` (Debian/Ubuntu), `/var/log/messages` (RHEL).
 
+**Practise now:** [4.10 Performance and logs](../exercises/04-essential-commands.md#410-performance-and-logs-easy)
+
 ---
 
 ## 4. Constraints of applications and services
@@ -314,6 +417,18 @@ Persistent journal: set `Storage=persistent` in `/etc/systemd/journald.conf`, th
 **What is it about?** Finding out which limits apply to a service and whether they make it fail: open files, processes, RAM, CPU, ports, dependencies.
 
 **Use cases:** "Too many open files", a service is killed by the OOM killer, a service should use no more than 512 MB of RAM.
+
+```mermaid
+flowchart LR
+  A["Service hits a limit"] --> B["Check it<br/>/proc/PID/limits"] --> C["Change it<br/>systemctl edit service"] --> D["systemctl restart service"] --> E["Check it again"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `cat /proc/<pid>/limits`: which limits apply right now?
+> - `systemctl edit service`: set limits without touching the original unit
+> - `LimitNOFILE=`, `MemoryMax=`, `CPUQuota=`: the most common ones
 
 ```bash
 cat /proc/<pid>/limits                    # limits actually in effect
@@ -341,13 +456,34 @@ systemctl restart service
 systemctl set-property service MemoryMax=512M   # takes effect immediately and persistently
 ```
 
-**Pitfall:** `/etc/security/limits.conf` only applies to PAM logins, **not** to systemd services. User limits are covered in [Chapter 5](05-users-and-groups.md#3-resource-limits).
+> [!WARNING]
+> **Pitfall:** `/etc/security/limits.conf` only applies to PAM logins, **not** to systemd services. User limits are covered in [Chapter 5](05-users-and-groups.md#3-resource-limits).
+
+**Practise now:** [4.8 Limiting a service](../exercises/04-essential-commands.md#48-limiting-a-service-medium)
 
 ---
 
 ## 5. Disk space
 
 **Use cases:** "No space left on device", services no longer start, logs grow out of control.
+
+```mermaid
+flowchart TD
+  A["No space left on device"] --> B{"df -hT: full?"}
+  B -- no --> C{"df -i: full?"}
+  C -- yes --> D["Too many small files"]
+  B -- yes --> E{"du: finds the files?"}
+  E -- yes --> F["Clean them up"]
+  E -- no --> G["lsof +L1<br/>deleted but still open"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `df -hT`: which filesystem is full?
+> - `du -xh --max-depth=1 / | sort -h`: which directory is big?
+> - `df -i`: out of inodes?
+> - `lsof +L1`: deleted files that still use space
 
 ```bash
 df -hT                                   # usage per filesystem
@@ -388,6 +524,8 @@ Example `/etc/logrotate.d/myapp`:
 }
 ```
 
+**Practise now:** [4.9 Full disk](../exercises/04-essential-commands.md#49-full-disk-medium)
+
 ---
 
 ## 6. SSL/TLS certificates
@@ -396,7 +534,22 @@ Example `/etc/logrotate.d/myapp`:
 
 **Use cases:** HTTPS for a web server, internal CA, checking the expiry date, finding errors in the certificate chain.
 
-**Workflow:** private key (`.key`) → request, CSR (`.csr`) → signature by the CA → certificate (`.crt`, `.pem`).
+```mermaid
+flowchart LR
+  A["Private key<br/>.key<br/>stays secret"] --> B["Request<br/>.csr"]
+  B -- "CA signs" --> C["Certificate<br/>.crt, .pem"]
+  C --> D["Server uses<br/>.crt and .key"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `openssl req -x509 …`: key and self-signed certificate in one step
+> - `openssl x509 -in server.crt -noout -text`: read a certificate
+> - `openssl verify -CAfile ca.crt server.crt`: check the chain
+> - The host name must be in the SAN
+
+**Self-signed**
 
 ```bash
 # Key and self-signed certificate in one step
@@ -404,26 +557,46 @@ openssl req -x509 -newkey rsa:4096 -nodes -days 365 \
   -keyout server.key -out server.crt \
   -subj "/C=DE/O=Example/CN=web.example.com" \
   -addext "subjectAltName=DNS:web.example.com,DNS:www.example.com"
+```
 
+**Key and request**
+
+```bash
 # Key and CSR separately
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out server.key
 openssl req -new -key server.key -out server.csr -subj "/CN=web.example.com" \
   -addext "subjectAltName=DNS:web.example.com"
+```
 
+**Sign with your own CA**
+
+```bash
 # Sign the CSR with your own CA, take the SAN from the CSR (OpenSSL 3)
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -days 365 -copy_extensions copy -out server.crt
+```
 
+**Inspect**
+
+```bash
 # Inspect
 openssl x509 -in server.crt -noout -text
 openssl x509 -in server.crt -noout -subject -issuer -dates -ext subjectAltName
 openssl req  -in server.csr -noout -text -verify
 openssl x509 -in server.crt -noout -checkend 2592000   # does it expire within 30 days?
+```
 
+**Verify**
+
+```bash
 # Verify
 openssl verify -CAfile ca.crt server.crt
 openssl s_client -connect host:443 -servername host </dev/null
+```
 
+**Compare key and certificate**
+
+```bash
 # Does the key belong to the certificate? Both hashes must be equal
 openssl x509 -in server.crt -noout -pubkey | sha256sum
 openssl pkey -in server.key -pubout        | sha256sum
@@ -436,8 +609,11 @@ openssl pkey -in server.key -pubout        | sha256sum
 | Debian/Ubuntu | `/usr/local/share/ca-certificates/name.crt` (`.crt` extension required) | `update-ca-certificates` |
 | RHEL | `/etc/pki/ca-trust/source/anchors/` | `update-ca-trust` |
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - Modern clients check the name in the SAN. The CN alone is not enough.
+> - Set private keys to `600`.
+> - `-nodes` leaves the key unencrypted. Otherwise the web server asks for a password at startup.
 
-- Modern clients check the name in the SAN. The CN alone is not enough.
-- Set private keys to `600`.
-- `-nodes` leaves the key unencrypted. Otherwise the web server asks for a password at startup.
+**Practise now:** [4.11 Certificates](../exercises/04-essential-commands.md#411-certificates-hard)

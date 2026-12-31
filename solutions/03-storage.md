@@ -4,6 +4,8 @@
 
 ## 3.1 Partition and filesystem
 
+[Back to the exercise](../exercises/03-storage.md#31-partition-and-filesystem-easy)
+
 ```bash
 lsblk
 parted -s /dev/vdb mklabel gpt mkpart data 1MiB 1025MiB mkpart lvm 1025MiB 100%
@@ -19,6 +21,8 @@ mount -a
 **Check:** `findmnt /mnt/data` shows `noexec` and `noatime`.
 
 ## 3.2 Creating LVM
+
+[Back to the exercise](../exercises/03-storage.md#32-creating-lvm-medium)
 
 ```bash
 pvcreate /dev/vdb2 /dev/vdc
@@ -40,6 +44,8 @@ mount -a
 
 ## 3.3 Growing and shrinking LVM
 
+[Back to the exercise](../exercises/03-storage.md#33-growing-and-shrinking-lvm-medium)
+
 ```bash
 lvextend -r -L +500M /dev/vglab/lvweb
 
@@ -56,6 +62,8 @@ XFS cannot be shrunk. The only way is to back up the data, create a new smaller 
 
 ## 3.4 Snapshot
 
+[Back to the exercise](../exercises/03-storage.md#34-snapshot-medium)
+
 ```bash
 echo test > /srv/log/important.txt; sync
 lvcreate -s -n snaplog -L 200M /dev/vglab/lvlog
@@ -71,6 +79,8 @@ The snapshot disappears automatically after the merge. If you only need a single
 
 ## 3.5 Replacing a disk
 
+[Back to the exercise](../exercises/03-storage.md#35-replacing-a-disk-hard)
+
 ```bash
 pvs -o +pv_used                  # is there enough free space on /dev/vdb2?
 pvmove /dev/vdc
@@ -84,6 +94,8 @@ Without a target, `pvmove` distributes the data across the remaining PVs. If the
 
 ## 3.6 Repairing a filesystem
 
+[Back to the exercise](../exercises/03-storage.md#36-repairing-a-filesystem-medium)
+
 The primary superblock has been overwritten. With 4 KiB blocks, the first copy is in block 32768:
 
 ```bash
@@ -95,6 +107,8 @@ mount -o loop /root/broken.img /mnt
 **Check:** after unmounting, `e2fsck -f /root/broken.img` runs through without errors.
 
 ## 3.7 Swap
+
+[Back to the exercise](../exercises/03-storage.md#37-swap-easy)
 
 ```bash
 dd if=/dev/zero of=/swapfile-lab bs=1M count=512
@@ -108,6 +122,8 @@ swapon --show
 **Check:** the `PRIO` column shows `5`. Higher values are used first.
 
 ## 3.8 NFS
+
+[Back to the exercise](../exercises/03-storage.md#38-nfs-lab1-and-lab2-medium)
 
 ```bash
 # lab1
@@ -131,6 +147,8 @@ Because of `root_squash`, root on the client is treated as `nobody` and has no w
 
 ## 3.9 Automounter
 
+[Back to the exercise](../exercises/03-storage.md#39-automounter-lab2-medium)
+
 ```bash
 umount /mnt/nfs
 sed -i '\|/mnt/nfs|d' /etc/fstab; systemctl daemon-reload
@@ -153,6 +171,8 @@ Then run `systemctl daemon-reload && systemctl restart remote-fs.target`.
 **Check:** `findmnt -t nfs4` is empty before the access, shows the mount afterwards and is empty again after a good minute.
 
 ## 3.10 iSCSI
+
+[Back to the exercise](../exercises/03-storage.md#310-iscsi-lab1-and-lab2-hard)
 
 ```bash
 # lab1
@@ -185,6 +205,8 @@ mount -a
 
 ## 3.11 Storage performance
 
+[Back to the exercise](../exercises/03-storage.md#311-storage-performance-easy)
+
 ```bash
 dd if=/dev/zero of=/srv/web/load bs=1M count=800 oflag=direct &
 iostat -xz 1 5         # device with high w/s and %util, duration in w_await
@@ -195,6 +217,8 @@ rm /srv/web/load
 LVM volumes appear as `dm-0`, `dm-1`. `lsblk` or `ls -l /dev/mapper` shows the mapping. `iostat` and `pidstat` come from the `sysstat` package.
 
 ## 3.12 VFS and bind mount
+
+[Back to the exercise](../exercises/03-storage.md#312-vfs-and-bind-mount-easy)
 
 ```bash
 mkdir -p /home/webadmin/web

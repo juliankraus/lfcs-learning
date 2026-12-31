@@ -15,6 +15,22 @@ Official competencies:
 
 ## 1. IP addresses and name resolution
 
+```mermaid
+flowchart LR
+  A["Program asks<br/>for a name"] --> B["/etc/hosts"]
+  B -- "not found" --> C["DNS server"]
+  D["getent hosts"] -. "follows the whole path" .-> B
+  E["dig"] -. "asks DNS only" .-> C
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `ip -br addr`: which addresses do I have?
+> - `ip route`: which routes do I have?
+> - Permanent on Ubuntu: `/etc/netplan/*.yaml`, then `netplan try`
+> - Permanent on RHEL: `nmcli con mod`, then `nmcli con up`
+
 **Which tool is responsible?**
 
 | System | Configuration | Tool |
@@ -90,11 +106,14 @@ dig +short example.com; dig @1.1.1.1 example.com MX; dig -x 1.1.1.1
 - The order of sources is set in `/etc/nsswitch.conf`: `hosts: files dns`.
 - `/etc/resolv.conf` is usually generated automatically, so set name servers in netplan or nmcli.
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - `dig` and `nslookup` only query DNS and ignore `/etc/hosts`. Use `getent hosts` to follow the real path.
+> - YAML requires spaces, not tabs.
+> - Do not forget the prefix length: `ip addr add 10.0.0.5` without `/24` results in `/32`.
 
-- `dig` and `nslookup` only query DNS and ignore `/etc/hosts`. Use `getent hosts` to follow the real path.
-- YAML requires spaces, not tabs.
-- Do not forget the prefix length: `ip addr add 10.0.0.5` without `/24` results in `/32`.
+**Practise now:** [2.1 Static IP addresses](../exercises/02-networking.md#21-static-ip-addresses-lab1-and-lab2-easy) · [2.2 Hostname and name resolution](../exercises/02-networking.md#22-hostname-and-name-resolution-lab1-easy)
 
 ---
 
@@ -103,6 +122,19 @@ dig +short example.com; dig @1.1.1.1 example.com MX; dig -x 1.1.1.1
 **What is it?** NTP synchronizes the clock with time servers. Common choices are **chrony** and the simpler **systemd-timesyncd** (client only).
 
 **Use cases:** valid TLS certificates, comparable logs, Kerberos (tolerates only 5 minutes of drift by default), clusters.
+
+```mermaid
+flowchart LR
+  A["Internet time servers"] -- "UDP 123" --> B["Your time server<br/>chrony with allow"]
+  B -- "UDP 123" --> C["Clients<br/>chrony or timesyncd"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `timedatectl`: show time, zone and sync status
+> - `timedatectl set-timezone Europe/Berlin`
+> - `chronyc sources`: `^*` marks the selected source
 
 ```bash
 timedatectl
@@ -131,13 +163,34 @@ chronyc makestep                     # set the clock immediately
 
 ### systemd-timesyncd
 
+<details>
+<summary>Reference: open it when you need it</summary>
+
 In `/etc/systemd/timesyncd.conf`, set `NTP=ntp.example.com` under `[Time]`, then run `systemctl restart systemd-timesyncd` and check with `timedatectl timesync-status`.
 
-**Pitfall:** only **one** time service may run. On Ubuntu, the `chrony` package replaces the `systemd-timesyncd` package.
+> [!WARNING]
+> **Pitfall:** only **one** time service may run. On Ubuntu, the `chrony` package replaces the `systemd-timesyncd` package.
+
+</details>
+
+**Practise now:** [2.3 Time synchronization](../exercises/02-networking.md#23-time-synchronization-lab1-and-lab2-medium)
 
 ---
 
 ## 3. Monitoring and troubleshooting
+
+```mermaid
+flowchart LR
+  A["Link"] --> B["IP address"] --> C["Route"] --> D["DNS"] --> E["Service listens"] --> F["Firewall"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - Always go from left to right and stop at the first error
+> - `ip -br addr`, `ip route get 1.1.1.1`: address and route
+> - `getent hosts example.com`: name resolution
+> - `ss -tlnp`: is the service listening, and on which address?
 
 **Systematically from bottom to top:**
 
@@ -158,7 +211,7 @@ In `/etc/systemd/timesyncd.conf`, set `NTP=ntp.example.com` under `[Time]`, then
 ss -tulpn                                    # listening TCP and UDP ports with process
 ss -tn state established '( dport = :443 )'
 tcpdump -ni enp0s8 port 80 and host 192.168.56.11
-tcpdump -ni any -c 20 -w /tmp/mitschnitt.pcap icmp
+tcpdump -ni any -c 20 -w /tmp/capture.pcap icmp
 ip -s link show enp0s8                       # errors and dropped packets
 nmap -p 1-1000 lab2                          # only scan your own systems
 ```
@@ -170,11 +223,32 @@ nmap -p 1-1000 lab2                          # only scan your own systems
 - `No route to host`: the route is missing, the neighbor does not answer or the firewall rejects with ICMP.
 - Service listens on `127.0.0.1` instead of `0.0.0.0`: only reachable locally.
 
+**Practise now:** [2.4 Troubleshooting](../exercises/02-networking.md#24-troubleshooting-lab2-medium)
+
 ---
 
 ## 4. OpenSSH
 
 **Use cases:** manage servers remotely, copy files, tunnel to internal services, enforce key-only login.
+
+```mermaid
+flowchart LR
+  subgraph L["Your computer"]
+    A["localhost:8080"]
+  end
+  subgraph R["lab2"]
+    B["sshd"] --> C["localhost:80"]
+  end
+  A == "ssh -L 8080:localhost:80 lab2" ==> B
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `ssh-keygen -t ed25519`: create a key
+> - `ssh-copy-id user@host`: install it on the server
+> - `sshd -t`: check the configuration **before** every reload
+> - Keep your session open and test the login in a second one
 
 ### Client
 
@@ -183,6 +257,11 @@ ssh-keygen -t ed25519 -C "anna@lab"
 ssh-copy-id anna@lab2
 ssh -p 2222 -i ~/.ssh/id_ed25519 anna@lab2
 scp file anna@lab2:/tmp/; rsync -av dir/ anna@lab2:/srv/dir/
+```
+
+**Tunnels and jump hosts**
+
+```bash
 ssh -L 8080:localhost:80 lab2        # local: my port 8080 → port 80 on lab2
 ssh -R 9000:localhost:3000 lab2      # remote: port 9000 on lab2 → my port 3000
 ssh -D 1080 lab2                     # SOCKS proxy
@@ -226,16 +305,37 @@ systemctl reload ssh                 # Debian/Ubuntu; RHEL: sshd
 - **Ubuntu 22.10 and later** (including 24.04) starts SSH through a socket. After changing the port: `systemctl daemon-reload && systemctl restart ssh.socket`
 - **RHEL:** `semanage port -a -t ssh_port_t -p tcp 2222` and open the firewall: `firewall-cmd --permanent --add-port=2222/tcp && firewall-cmd --reload`
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - In `sshd_config` the **first** value found applies. Drop-ins are included at the top and therefore win. An existing file such as `50-cloud-init.conf` may set `PasswordAuthentication yes`.
+> - `Match` blocks extend to the next `Match` or the end of the file, so they belong at the end.
+> - Permissions: `~/.ssh` to `700`, `authorized_keys` and private keys to `600`.
+> - Keep the existing session open and test the login in a second one.
 
-- In `sshd_config` the **first** value found applies. Drop-ins are included at the top and therefore win. An existing file such as `50-cloud-init.conf` may set `PasswordAuthentication yes`.
-- `Match` blocks extend to the next `Match` or the end of the file, so they belong at the end.
-- Permissions: `~/.ssh` to `700`, `authorized_keys` and private keys to `600`.
-- Keep the existing session open and test the login in a second one.
+**Practise now:** [2.5 Securing SSH](../exercises/02-networking.md#25-securing-ssh-lab1-medium) · [2.6 SSH tunnel](../exercises/02-networking.md#26-ssh-tunnel-lab1-easy)
 
 ---
 
 ## 5. Packet filtering, port forwarding and NAT
+
+```mermaid
+flowchart LR
+  IN(["Packet arrives"]) --> PRE["prerouting<br/>DNAT, redirect"]
+  PRE -- "for us" --> INP["input"] --> P["Process"]
+  PRE -- "for others" --> FWD["forward"] --> POST["postrouting<br/>SNAT, masquerade"]
+  P --> OUT["output"] --> POST
+  POST --> X(["Packet leaves"])
+```
+
+> [!TIP]
+> **Start here**
+>
+> - Pick **one** tool. RHEL: `firewall-cmd`, everywhere else: `nft`
+> - `nft list ruleset`: show all rules
+> - `nft -c -f file`: check a file without loading it
+> - `firewall-cmd --permanent …`, then `firewall-cmd --reload`
+> - Allow SSH first, block everything else last
 
 **What is it?** The kernel filters packets with **netfilter**. Tools for this:
 
@@ -249,14 +349,6 @@ systemctl reload ssh                 # Debian/Ubuntu; RHEL: sshd
 Use **only one of them**, otherwise the rules overlap.
 
 **Use cases:** allow only SSH and HTTPS, redirect port 8080 to 80, connect an internal network to the internet through a router, publish an internal web server.
-
-**Packet path**
-
-```text
-incoming for us:     prerouting → input → process
-forwarded:           prerouting → forward → postrouting
-outgoing from us:    output → postrouting
-```
 
 DNAT and redirects happen in `prerouting`, SNAT and masquerading in `postrouting`.
 
@@ -309,6 +401,9 @@ nft delete rule inet filter input handle 12
 
 ### iptables
 
+<details>
+<summary>Reference: open it when you need it</summary>
+
 ```bash
 iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 iptables -A INPUT -i lo -j ACCEPT
@@ -320,6 +415,8 @@ iptables -t nat -A POSTROUTING -o enp0s3 -j MASQUERADE
 iptables -L -n -v --line-numbers; iptables -t nat -L -n -v
 apt install iptables-persistent; netfilter-persistent save     # persistent, Debian/Ubuntu
 ```
+
+</details>
 
 ### firewalld
 
@@ -335,11 +432,16 @@ firewall-cmd --reload
 
 ### ufw
 
+<details>
+<summary>Reference: open it when you need it</summary>
+
 ```bash
 ufw allow OpenSSH; ufw allow 443/tcp
 ufw allow from 192.168.56.0/24 to any port 5432 proto tcp
 ufw enable; ufw status numbered; ufw delete 2
 ```
+
+</details>
 
 ### IP forwarding
 
@@ -350,18 +452,35 @@ echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-forward.conf
 sysctl --system
 ```
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - Allow SSH **before** setting the default policy to drop.
+> - `firewall-cmd --permanent` only takes effect after `--reload`. Without `--permanent`, the rule is gone after a reload.
+> - A redirect in `prerouting` does not apply to locally generated connections (`curl localhost:8080`). Test from another host.
+> - `REDIRECT` changes the destination port before `input`. You have to allow the **new** port.
 
-- Allow SSH **before** setting the default policy to drop.
-- `firewall-cmd --permanent` only takes effect after `--reload`. Without `--permanent`, the rule is gone after a reload.
-- A redirect in `prerouting` does not apply to locally generated connections (`curl localhost:8080`). Test from another host.
-- `REDIRECT` changes the destination port before `input`. You have to allow the **new** port.
+**Practise now:** [2.7 Packet filtering with nftables](../exercises/02-networking.md#27-packet-filtering-with-nftables-lab1-hard) · [2.8 NAT router](../exercises/02-networking.md#28-nat-router-lab1-and-lab2-hard)
 
 ---
 
 ## 6. Static routing
 
 **Use cases:** a network is only reachable through a specific router, VPN networks, separating management and data traffic.
+
+```mermaid
+flowchart TD
+  A["Packet to 10.20.1.5"] --> B{"Which routes match?"}
+  B --> C["Longest prefix wins"]
+  C -- "still equal" --> D["Lowest metric wins"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `ip route add 10.20.0.0/16 via 192.168.56.1`: until the next reboot
+> - `ip route get 10.20.1.5`: which path is taken?
+> - Permanent: `routes` in netplan or `ipv4.routes` in nmcli
 
 ```bash
 ip route add 10.20.0.0/16 via 192.168.56.1 dev enp0s8     # temporary
@@ -386,11 +505,30 @@ nmcli con up lab
 
 The route with the **longest prefix** wins. If the prefixes are equal, the one with the **lowest metric** wins.
 
-**Pitfall:** the return path must be known as well. If the other side lacks the route, no reply arrives.
+> [!WARNING]
+> **Pitfall:** the return path must be known as well. If the other side lacks the route, no reply arrives.
+
+**Practise now:** [2.9 Static route](../exercises/02-networking.md#29-static-route-lab2-easy)
 
 ---
 
 ## 7. Bridging and bonding
+
+```mermaid
+flowchart LR
+  A["enp0s8"] --> B["bond0<br/>one link from several cards"]
+  C["enp0s9"] --> B
+  B --> D["br0<br/>virtual switch<br/>has the IP address"]
+  V["VMs"] --> D
+```
+
+> [!TIP]
+> **Start here**
+>
+> - **Bond** = several cards act as one
+> - **Bridge** = virtual switch
+> - The IP address belongs on the top layer, not on the members
+> - `cat /proc/net/bonding/bond0`: which card is active?
 
 **Bridge:** a virtual switch that joins several interfaces into one network. *Use case:* connect VMs directly to the LAN.
 
@@ -426,12 +564,18 @@ network:
 
 ### nmcli
 
+**Bridge**
+
 ```bash
 # Bridge
 nmcli con add type bridge ifname br0 con-name br0 ipv4.method manual ipv4.addresses 192.168.56.50/24
 nmcli con add type ethernet ifname enp0s8 con-name br0-p1 master br0
 nmcli con up br0; nmcli con up br0-p1
+```
 
+**Bond**
+
+```bash
 # Bond
 nmcli con add type bond ifname bond0 con-name bond0 bond.options "mode=active-backup,miimon=100" \
   ipv4.method manual ipv4.addresses 192.168.56.60/24
@@ -442,12 +586,17 @@ nmcli con up bond0-p1; nmcli con up bond0-p2; nmcli con up bond0
 
 ### Temporarily with ip
 
+<details>
+<summary>Reference: open it when you need it</summary>
+
 ```bash
 ip link add br0 type bridge
 ip link set enp0s8 master br0
 ip link set br0 up
 ip addr add 192.168.56.50/24 dev br0
 ```
+
+</details>
 
 ### Checking
 
@@ -456,10 +605,13 @@ bridge link; ip -d link show br0
 cat /proc/net/bonding/bond0          # active interface, state of the links
 ```
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - The IP address belongs on the bridge or bond, not on its members.
+> - In VirtualBox and VMware, a bridge needs promiscuous mode on the adapter.
 
-- The IP address belongs on the bridge or bond, not on its members.
-- In VirtualBox and VMware, a bridge needs promiscuous mode on the adapter.
+**Practise now:** [2.10 Bridge and bond](../exercises/02-networking.md#210-bridge-and-bond-lab1-medium)
 
 ---
 
@@ -468,6 +620,21 @@ cat /proc/net/bonding/bond0          # active interface, state of the links
 **What is it?** A reverse proxy accepts requests and passes them on to internal servers. A load balancer distributes them across several servers.
 
 **Use cases:** terminate TLS in one place, several applications behind one address, absorb the failure of a backend.
+
+```mermaid
+flowchart LR
+  C["Client"] --> P["nginx or HAProxy"]
+  P --> B1["Backend 1"]
+  P --> B2["Backend 2"]
+  P -. "only if the others fail" .-> B3["Backup"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `upstream` lists the backends, `proxy_pass` sends requests there
+> - `nginx -t && systemctl reload nginx`: check, then load
+> - `curl -H 'Host: app.lab.local' http://localhost/`: test
 
 ### nginx
 
@@ -527,6 +694,9 @@ haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl reload haproxy
 
 ### Apache httpd
 
+<details>
+<summary>Reference: open it when you need it</summary>
+
 ```apache
 <VirtualHost *:80>
     ServerName app.lab.local
@@ -538,9 +708,14 @@ haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl reload haproxy
 
 Debian/Ubuntu: run `a2enmod proxy proxy_http` first.
 
-**Pitfalls**
+</details>
 
-- SELinux forbids outgoing connections from the web server. The symptom is `502 Bad Gateway`. Fix: `setsebool -P httpd_can_network_connect on`
-- Without `zone` in the `upstream`, each worker balances on its own, which looks uneven with only a few test requests.
-- `proxy_pass http://backend/;` with a trailing slash replaces the path of the `location`. Without it, the path is kept.
-- On Ubuntu, `/etc/nginx/sites-enabled/default` answers requests without a matching host name.
+> [!WARNING]
+> **Pitfalls**
+>
+> - SELinux forbids outgoing connections from the web server. The symptom is `502 Bad Gateway`. Fix: `setsebool -P httpd_can_network_connect on`
+> - Without `zone` in the `upstream`, each worker balances on its own, which looks uneven with only a few test requests.
+> - `proxy_pass http://backend/;` with a trailing slash replaces the path of the `location`. Without it, the path is kept.
+> - On Ubuntu, `/etc/nginx/sites-enabled/default` answers requests without a matching host name.
+
+**Practise now:** [2.11 Load balancer](../exercises/02-networking.md#211-load-balancer-lab1-medium)
