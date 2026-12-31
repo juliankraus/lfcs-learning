@@ -4,6 +4,8 @@
 
 ## 2.1 Static IP addresses
 
+[Back to the exercise](../exercises/02-networking.md#21-static-ip-addresses-lab1-and-lab2-easy)
+
 lab1, `/etc/netplan/60-lab.yaml`:
 
 ```yaml
@@ -35,6 +37,8 @@ nmcli con up lab
 
 ## 2.2 Hostname and name resolution
 
+[Back to the exercise](../exercises/02-networking.md#22-hostname-and-name-resolution-lab1-easy)
+
 ```bash
 hostnamectl set-hostname lab1.lab.local
 echo '192.168.56.11 lab2.lab.local lab2' >> /etc/hosts
@@ -44,6 +48,8 @@ getent hosts lab2
 `dig` queries a DNS server directly and does not read `/etc/hosts`. `getent`, `ping` and most programs go through `/etc/nsswitch.conf` and find the entry. Exception: if `systemd-resolved` is running as a local DNS server, it also answers entries from `/etc/hosts`, so on Ubuntu `dig lab2` does return a result.
 
 ## 2.3 Time synchronization
+
+[Back to the exercise](../exercises/02-networking.md#23-time-synchronization-lab1-and-lab2-medium)
 
 ```bash
 # both
@@ -68,6 +74,8 @@ systemctl enable chronyd; systemctl restart chronyd
 
 ## 2.4 Troubleshooting
 
+[Back to the exercise](../exercises/02-networking.md#24-troubleshooting-lab2-medium)
+
 ```bash
 # from lab1
 ping -c2 192.168.56.11          # host answers
@@ -86,6 +94,8 @@ firewall-cmd --permanent --add-service=http && firewall-cmd --reload
 **Check:** `curl -I http://192.168.56.11` from lab1 returns `200`.
 
 ## 2.5 Securing SSH
+
+[Back to the exercise](../exercises/02-networking.md#25-securing-ssh-lab1-medium)
 
 Transfer the key first, while password login is still possible. `anna` must exist on both systems.
 
@@ -127,6 +137,8 @@ Host l1
 
 ## 2.6 SSH tunnel
 
+[Back to the exercise](../exercises/02-networking.md#26-ssh-tunnel-lab1-easy)
+
 ```bash
 ssh -fN -L 9080:127.0.0.1:80 anna@192.168.56.11
 curl localhost:9080
@@ -135,6 +147,8 @@ curl localhost:9080
 `-N` runs no command, `-f` goes to the background. Stop it with `pkill -f 9080:127.0.0.1:80`.
 
 ## 2.7 Packet filtering with nftables
+
+[Back to the exercise](../exercises/02-networking.md#27-packet-filtering-with-nftables-lab1-hard)
 
 `/etc/nftables.conf`:
 
@@ -172,6 +186,8 @@ Port 8080 needs no rule of its own, because the redirect takes effect before the
 **Check:** from lab2, `curl http://192.168.56.10:8080` and `ssh -p 2222 anna@192.168.56.10`. `flush ruleset` also deletes Docker's rules. If necessary, run `systemctl restart docker` after the exercise.
 
 ## 2.8 NAT router
+
+[Back to the exercise](../exercises/02-networking.md#28-nat-router-lab1-and-lab2-hard)
 
 lab1:
 
@@ -215,6 +231,8 @@ nmcli device disconnect enp0s3
 
 ## 2.9 Static route
 
+[Back to the exercise](../exercises/02-networking.md#29-static-route-lab2-easy)
+
 ```bash
 nmcli con mod lab +ipv4.routes "10.50.0.0/16 192.168.56.10"
 nmcli con up lab
@@ -232,6 +250,8 @@ routes:
 **Check:** the output contains `via 192.168.56.10 dev enp0s8`.
 
 ## 2.10 Bridge and bond
+
+[Back to the exercise](../exercises/02-networking.md#210-bridge-and-bond-lab1-medium)
 
 ```bash
 ip link add bond0 type bond mode active-backup miimon 100
@@ -270,6 +290,8 @@ network:
 Clean up: `ip link del br0; ip link del bond0; ip link del dum0; ip link del dum1; ip link del dum2`
 
 ## 2.11 Load balancer
+
+[Back to the exercise](../exercises/02-networking.md#211-load-balancer-lab1-medium)
 
 `/etc/nginx/conf.d/app.conf`:
 

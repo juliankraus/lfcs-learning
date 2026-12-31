@@ -4,6 +4,8 @@
 
 ## 4.1 Finding files
 
+[Back to the exercise](../exercises/04-essential-commands.md#41-finding-files-easy)
+
 ```bash
 find /usr -type f -size +20M > /root/large.txt
 find /usr -type f -perm -4000 > /root/suid.txt
@@ -14,6 +16,8 @@ find /etc -maxdepth 1 -type f -name '*.conf' -exec cp -p -t /root/conf {} +
 **Check:** `ls -l $(head -1 /root/suid.txt)` shows an `s` in the permissions.
 
 ## 4.2 Processing text
+
+[Back to the exercise](../exercises/04-essential-commands.md#42-processing-text-medium)
 
 ```bash
 awk -F: '$3 >= 1000 {print $1}' /etc/passwd | sort
@@ -28,6 +32,8 @@ sed -i.orig 's/yes/no/g' /root/sshd_test
 **Check:** `diff /root/sshd_test.orig /root/sshd_test`.
 
 ## 4.3 Permissions and links
+
+[Back to the exercise](../exercises/04-essential-commands.md#43-permissions-and-links-easy)
 
 ```bash
 groupadd team
@@ -45,6 +51,8 @@ After the original is deleted, the hard link still returns the content, because 
 
 ## 4.4 Archives
 
+[Back to the exercise](../exercises/04-essential-commands.md#44-archives-easy)
+
 ```bash
 tar -cJf /root/etc.tar.xz -C / etc
 mkdir -p /tmp/restore
@@ -54,6 +62,8 @@ tar -xf /root/etc.tar.xz -C /tmp/restore etc/hostname
 **Check:** `cat /tmp/restore/etc/hostname`.
 
 ## 4.5 Git
+
+[Back to the exercise](../exercises/04-essential-commands.md#45-git-medium)
 
 ```bash
 git config --global user.name "Lab"; git config --global user.email "lab@example.com"
@@ -80,6 +90,8 @@ git revert --no-edit HEAD
 **Check:** `git log --oneline --graph` shows the merge, `git status` is clean.
 
 ## 4.6 Your own service
+
+[Back to the exercise](../exercises/04-essential-commands.md#46-your-own-service-medium)
 
 ```bash
 cat > /usr/local/bin/tick.sh <<'SCRIPT'
@@ -111,6 +123,8 @@ systemd warns about `User=nobody` because several services may share this accoun
 
 ## 4.7 Broken service
 
+[Back to the exercise](../exercises/04-essential-commands.md#47-broken-service-medium)
+
 `systemctl status broken` shows `217/USER`: the user is missing. After fixing that, `203/EXEC` follows: the script is not executable.
 
 ```bash
@@ -125,6 +139,8 @@ Permanent also means `enable`, which was missing as well.
 **Check:** `systemctl is-active broken` and `systemctl is-enabled broken`.
 
 ## 4.8 Limiting a service
+
+[Back to the exercise](../exercises/04-essential-commands.md#48-limiting-a-service-medium)
 
 `systemctl edit tick`:
 
@@ -146,6 +162,8 @@ systemctl cat tick
 
 ## 4.9 Full disk
 
+[Back to the exercise](../exercises/04-essential-commands.md#49-full-disk-medium)
+
 ```bash
 lsof +L1 /mnt/full           # tail keeps the deleted file open
 kill <pid>                   # PID from the output
@@ -157,6 +175,8 @@ The space is only freed once no process has the file open any more. For a real s
 Clean up: `umount /mnt/full; rm /root/full.img`
 
 ## 4.10 Performance and logs
+
+[Back to the exercise](../exercises/04-essential-commands.md#410-performance-and-logs-easy)
 
 ```bash
 journalctl -p err -b
@@ -175,6 +195,8 @@ journalctl --disk-usage
 **Check:** `/var/log/journal` exists.
 
 ## 4.11 Certificates
+
+[Back to the exercise](../exercises/04-essential-commands.md#411-certificates-hard)
 
 ```bash
 mkdir -p /root/ca && cd /root/ca

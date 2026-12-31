@@ -12,6 +12,20 @@ Official competencies:
 
 ## 1. Local users and groups
 
+```mermaid
+flowchart LR
+  A["useradd<br/>create"] --> B["passwd<br/>set a password"] --> C["usermod<br/>change"] --> D["usermod -L -e 1<br/>lock"] --> E["userdel -r<br/>delete"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `useradd -m -s /bin/bash anna`: create
+> - `usermod -aG dev anna`: add to a group, never forget the `-a`
+> - `id anna`: check
+> - `chage -l anna`: show the password rules
+> - `visudo -f /etc/sudoers.d/dev`: grant sudo rights safely
+
 **What is it?** Accounts are stored in four files:
 
 | File | Contents |
@@ -25,13 +39,19 @@ Human users usually start at UID 1000, system accounts are below that. Defaults 
 
 **Use cases:** create an employee account, set up a service account without login, enforce password expiry, lock an account.
 
+**Create**
+
 ```bash
 useradd -m -s /bin/bash -c "Anna Schmidt" anna   # -m creates the home directory
 useradd -u 1500 -g dev -G docker,wheel max       # UID, primary and additional groups
 useradd -r -s /usr/sbin/nologin svcuser          # system account without login
 passwd anna
 echo 'anna:Secret123!' | chpasswd                # non-interactive
+```
 
+**Change, lock, delete**
+
+```bash
 usermod -aG dev anna          # ADD a group
 usermod -s /bin/zsh anna      # change the shell
 usermod -d /srv/anna -m anna  # move the home directory
@@ -39,7 +59,11 @@ usermod -l new old            # rename
 usermod -L anna; usermod -U anna                 # lock / unlock the password
 usermod -e 2027-12-31 anna                       # expiry date of the account
 userdel -r anna                                  # delete including home and mail spool
+```
 
+**Groups and checks**
+
+```bash
 groupadd -g 2000 dev; groupmod -n new old; groupdel dev
 gpasswd -a anna dev; gpasswd -d anna dev         # add / remove a member
 id anna; groups anna; getent passwd anna; getent group dev
@@ -69,19 +93,36 @@ anna   ALL=(ALL:ALL) ALL
 
 The administrators' group is called `sudo` on Debian/Ubuntu and `wheel` on RHEL.
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - `usermod -G` **without** `-a` replaces all supplementary groups.
+> - New groups only take effect after logging in again or with `newgrp dev`.
+> - `usermod -L` only locks the password. Login with an SSH key may still work. Lock completely: `usermod -L -e 1 anna`.
+> - On Debian/Ubuntu, `useradd` without `-m` does not create a home directory and often sets `/bin/sh`. `adduser` is the interactive helper script there.
+> - Files in `/etc/sudoers.d/` whose names contain a dot or end in `~` are ignored.
 
-- `usermod -G` **without** `-a` replaces all supplementary groups.
-- New groups only take effect after logging in again or with `newgrp dev`.
-- `usermod -L` only locks the password. Login with an SSH key may still work. Lock completely: `usermod -L -e 1 anna`.
-- On Debian/Ubuntu, `useradd` without `-m` does not create a home directory and often sets `/bin/sh`. `adduser` is the interactive helper script there.
-- Files in `/etc/sudoers.d/` whose names contain a dot or end in `~` are ignored.
+**Practise now:** [5.1 Users and groups](../exercises/05-users-and-groups.md#51-users-and-groups-easy) · [5.2 Password rules](../exercises/05-users-and-groups.md#52-password-rules-easy) · [5.3 sudo](../exercises/05-users-and-groups.md#53-sudo-medium) · [5.7 Locking an account](../exercises/05-users-and-groups.md#57-locking-an-account-easy)
 
 ---
 
 ## 2. Environment profiles
 
 **What is it?** Files that set variables, paths and aliases when the shell starts.
+
+```mermaid
+flowchart TD
+  A{"How was the<br/>shell started?"} -- "login, ssh, su -" --> B["/etc/profile<br/>/etc/profile.d/*.sh"] --> C["~/.bash_profile or ~/.profile"]
+  A -- "new terminal window, su" --> D["system-wide bashrc"] --> E["~/.bashrc"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - For everyone: a `.sh` file in `/etc/profile.d/`
+> - For one user: `~/.bashrc`
+> - For future users: `/etc/skel/`
+> - `source ~/.bashrc`: apply right away
 
 | File | Scope | Read by |
 |---|---|---|
@@ -104,11 +145,14 @@ su - anna                                              # login shell, loads the 
 su anna                                                # not a login shell
 ```
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - Files in `/etc/profile.d/` must end in `.sh`, execute permission is not needed.
+> - Changes in `/etc/skel` only affect **new** users.
+> - Without `export`, child processes do not see the variable.
 
-- Files in `/etc/profile.d/` must end in `.sh`, execute permission is not needed.
-- Changes in `/etc/skel` only affect **new** users.
-- Without `export`, child processes do not see the variable.
+**Practise now:** [5.4 Profiles](../exercises/05-users-and-groups.md#54-profiles-medium)
 
 ---
 
@@ -117,6 +161,19 @@ su anna                                                # not a login shell
 **What is it?** Limits per user session, set by the PAM module `pam_limits`.
 
 **Use cases:** prevent fork bombs, allow a database more open files, limit concurrent logins.
+
+```mermaid
+flowchart LR
+  A["Soft limit<br/>applies now"] -- "user may raise it" --> B["Hard limit<br/>upper boundary"]
+  B -- "only root<br/>may raise it" --> C["Higher"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - Permanent: a file in `/etc/security/limits.d/`
+> - `ulimit -Sn` and `ulimit -Hn`: show soft and hard
+> - Log in again, otherwise nothing changes
 
 `/etc/security/limits.conf` or preferably a file in `/etc/security/limits.d/*.conf`:
 
@@ -148,7 +205,10 @@ ulimit -n 4096                    # for this shell only
 su - anna -c 'ulimit -Hn'         # check as the user
 ```
 
-**Pitfall:** only takes effect at a new login and not for systemd services (use `LimitNOFILE=` there, see [Chapter 4](04-essential-commands.md#4-constraints-of-applications-and-services)).
+> [!WARNING]
+> **Pitfall:** only takes effect at a new login and not for systemd services (use `LimitNOFILE=` there, see [Chapter 4](04-essential-commands.md#4-constraints-of-applications-and-services)).
+
+**Practise now:** [5.5 Limits](../exercises/05-users-and-groups.md#55-limits-medium)
 
 ---
 
@@ -157,6 +217,20 @@ su - anna -c 'ulimit -Hn'         # check as the user
 **What is it?** Access control lists extend the classic permissions with entries for any number of users and groups.
 
 **Use cases:** a single user needs read access without being added to the group. New files in a project folder should automatically get the right permissions.
+
+```mermaid
+flowchart LR
+  A["ACL entry<br/>u:anna:rw"] --> C{"mask<br/>r--"}
+  C --> D["Effective<br/>anna: r--"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `getfacl file`: show
+> - `setfacl -m u:anna:rw file`: grant
+> - `setfacl -d -m …`: also for **future** files in this directory
+> - `setfacl -b file`: remove everything
 
 ```bash
 getfacl file
@@ -174,11 +248,14 @@ A `+` at the end of the permissions in `ls -l` indicates that an ACL exists.
 
 **Mask:** the `mask` limits the effective permissions of all named users, all groups and the owning group. `getfacl` then shows `#effective:`. If an ACL exists, a `chmod` on the group permissions changes the mask.
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - A default ACL only applies to new files. For existing ones, also run `-R -m`.
+> - The user needs `x` on all parent directories.
+> - `cp` without `-a` or `--preserve=all` and `tar` without `--acls` do not preserve ACLs.
 
-- A default ACL only applies to new files. For existing ones, also run `-R -m`.
-- The user needs `x` on all parent directories.
-- `cp` without `-a` or `--preserve=all` and `tar` without `--acls` do not preserve ACLs.
+**Practise now:** [5.6 ACLs](../exercises/05-users-and-groups.md#56-acls-medium)
 
 ---
 
@@ -187,6 +264,22 @@ A `+` at the end of the permissions in `ls -l` indicates that an ACL exists.
 **What is it?** A central directory for users and groups. On the client, **SSSD** usually handles lookups, authentication and caching.
 
 **Use cases:** one account for all servers, central group management, login even when the LDAP server is briefly unreachable.
+
+```mermaid
+flowchart LR
+  A["Who is this user?"] --> N["NSS"]
+  B["May they log in?"] --> P["PAM"]
+  N --> S["SSSD<br/>with cache"]
+  P --> S
+  S --> L["LDAP server"]
+```
+
+> [!TIP]
+> **Start here**
+>
+> - `/etc/sssd/sssd.conf`: the main file, permissions `600`
+> - `sssctl config-check`: check it
+> - `getent passwd anna`: is the user found?
 
 **How it fits together:** NSS (`/etc/nsswitch.conf`) answers "Who is this user?", PAM (`/etc/pam.d/`) answers "May they log in?". Both ask SSSD.
 
@@ -244,8 +337,11 @@ sss_cache -E                           # invalidate the cache
 journalctl -u sssd
 ```
 
-**Pitfalls**
+> [!WARNING]
+> **Pitfalls**
+>
+> - `getent passwd` without a name does not list LDAP users by default (`enumerate = false`). Always check with a name.
+> - SSSD does not authenticate users over unencrypted LDAP. TLS or `ldaps://` is required for logins.
+> - Older alternative: `nslcd` with `libnss-ldapd` and `libpam-ldapd`, configured in `/etc/nslcd.conf`.
 
-- `getent passwd` without a name does not list LDAP users by default (`enumerate = false`). Always check with a name.
-- SSSD does not authenticate users over unencrypted LDAP. TLS or `ldaps://` is required for logins.
-- Older alternative: `nslcd` with `libnss-ldapd` and `libpam-ldapd`, configured in `/etc/nslcd.conf`.
+**Practise now:** [5.8 LDAP](../exercises/05-users-and-groups.md#58-ldap-hard)

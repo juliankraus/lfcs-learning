@@ -1,6 +1,6 @@
 # Cheat Sheet
 
-The most important commands per domain. Details are in the [summary](README.md#contents).
+The most important commands per domain. The link under each heading leads to the details.
 
 ## Always
 
@@ -12,6 +12,8 @@ findmnt --verify; sshd -t; nginx -t; visudo -c   # check before it hurts
 ```
 
 ## Operations Deployment
+
+[Chapter 1](summary/01-operations-deployment.md)
 
 ```bash
 sysctl -w k=v; sysctl --system                   # persistent: /etc/sysctl.d/*.conf
@@ -26,8 +28,10 @@ semanage port -a -t type -p tcp 8888; setsebool -P boolean on
 
 ## Networking
 
+[Chapter 2](summary/02-networking.md)
+
 ```bash
-ip -br a; ip r; ip route get ZIEL; ss -tulpn
+ip -br a; ip r; ip route get TARGET; ss -tulpn
 netplan try                                      # Ubuntu, /etc/netplan/*.yaml
 nmcli con mod N ipv4.addresses A/24 ipv4.method manual; nmcli con up N   # RHEL
 hostnamectl set-hostname N; getent hosts N; dig +short N
@@ -39,6 +43,8 @@ tcpdump -ni any port 80; nc -zv host port
 ```
 
 ## Storage
+
+[Chapter 3](summary/03-storage.md)
 
 ```bash
 lsblk -f; blkid; df -hT; findmnt
@@ -53,6 +59,8 @@ iostat -xz 1; iotop -o
 
 ## Essential Commands
 
+[Chapter 4](summary/04-essential-commands.md)
+
 ```bash
 find P -type f -size +10M -mtime -7 -exec CMD {} +
 grep -rEn pattern P; sed -i.bak 's/a/b/g' F; awk -F: '{print $1}' F
@@ -65,6 +73,8 @@ openssl x509 -in c -noout -text; openssl verify -CAfile ca c
 ```
 
 ## Users and Groups
+
+[Chapter 5](summary/05-users-and-groups.md)
 
 ```bash
 useradd -m -s /bin/bash -G g u; usermod -aG g u; userdel -r u

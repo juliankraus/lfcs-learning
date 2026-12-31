@@ -6,6 +6,8 @@ There are often several correct ways. What matters is that the check at the end 
 
 ## 1.1 Kernel parameters
 
+[Back to the exercise](../exercises/01-operations-deployment.md#11-kernel-parameters-lab1-easy)
+
 ```bash
 sysctl -w vm.swappiness=20
 echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-lab.conf
@@ -18,6 +20,8 @@ modprobe dummy
 
 ## 1.2 Processes
 
+[Back to the exercise](../exercises/01-operations-deployment.md#12-processes-lab1-easy)
+
 ```bash
 ps -eo pid,%cpu,cmd --sort=-%cpu | head -3
 pgrep -x sha1sum > /root/cpu.pid
@@ -28,6 +32,8 @@ kill "$(cat /root/cpu.pid)"
 **Check:** `ps -o ni= -p <pid>` before terminating it. Afterwards `pgrep sha1sum` returns nothing.
 
 ## 1.3 cron
+
+[Back to the exercise](../exercises/01-operations-deployment.md#13-cron-lab1-medium)
 
 `crontab -e` as root:
 
@@ -45,6 +51,8 @@ The hour `8-17` covers 8:00 to 17:59. The `%` must be escaped.
 **Check:** `crontab -l`. As a normal user, `crontab -l` must be refused.
 
 ## 1.4 systemd timer
+
+[Back to the exercise](../exercises/01-operations-deployment.md#14-systemd-timer-lab1-medium)
 
 `/etc/systemd/system/report.service`:
 
@@ -84,6 +92,8 @@ Alternative without `StandardOutput`: `ExecStart=/bin/bash -c 'df -h > /var/log/
 
 ## 1.5 Packages
 
+[Back to the exercise](../exercises/01-operations-deployment.md#15-packages-lab1-and-lab2-easy)
+
 ```bash
 # 1
 dpkg -S /usr/bin/passwd              # lab1: passwd
@@ -105,6 +115,8 @@ dnf provides '*/semanage'            # policycoreutils-python-utils
 
 ## 1.6 Adding a repository
 
+[Back to the exercise](../exercises/01-operations-deployment.md#16-adding-a-repository-lab2-medium)
+
 ```ini
 [lab]
 name=Lab Repository
@@ -116,6 +128,8 @@ gpgcheck=0
 **Check:** `dnf repolist all | grep lab` shows `disabled`. To use it in individual cases, run `dnf --enablerepo=lab install <package>`.
 
 ## 1.7 Broken fstab
+
+[Back to the exercise](../exercises/01-operations-deployment.md#17-broken-fstab-lab1-medium)
 
 systemd waits about 90 seconds for the device and then switches to emergency mode. Log in there as root.
 
@@ -133,6 +147,8 @@ reboot                              # with init=/bin/bash: exec /sbin/init
 **Check:** after the reboot, `systemctl --failed` shows nothing. With the `nofail` option, the entry would not have prevented the boot.
 
 ## 1.8 Forgotten root password
+
+[Back to the exercise](../exercises/01-operations-deployment.md#18-forgotten-root-password-lab2-hard)
 
 1. Select the entry in the GRUB menu and press `e`.
 2. Append `rd.break` to the line starting with `linux`. Then press `Ctrl+X`.
@@ -162,6 +178,8 @@ Relabeling takes a few minutes, then the system reboots by itself.
 
 ## 1.9 libvirt
 
+[Back to the exercise](../exercises/01-operations-deployment.md#19-libvirt-lab1-medium)
+
 ```bash
 apt install -y qemu-kvm libvirt-daemon-system virtinst
 systemctl enable --now libvirtd
@@ -190,6 +208,8 @@ The VM finds no operating system, which is intended here. `virsh shutdown` there
 
 ## 1.10 Containers
 
+[Back to the exercise](../exercises/01-operations-deployment.md#110-containers-lab1-medium)
+
 ```bash
 apt install -y docker.io
 mkdir -p /srv/html
@@ -211,6 +231,8 @@ docker run -d --name web2 -p 8081:80 lfcs-web:1.0
 **Check:** `curl localhost:8080` and `curl localhost:8081` output `Hello LFCS`. `docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.RestartPolicy.Name}}' web` shows `134217728 unless-stopped`. In addition, `systemctl is-enabled docker` must report `enabled`.
 
 ## 1.11 SELinux
+
+[Back to the exercise](../exercises/01-operations-deployment.md#111-selinux-lab2-hard)
 
 ```bash
 dnf install -y httpd policycoreutils-python-utils
